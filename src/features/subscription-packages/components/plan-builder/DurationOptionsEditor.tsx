@@ -126,11 +126,29 @@ export function DurationOptionsEditor({
                 <td className="px-3 py-3">
                   <input
                     disabled={disabled}
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={row.discountPercent ?? 0}
+                    onChange={(e) =>
+                      updateRow(row.id, {
+                        discountPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)),
+                      })
+                    }
+                    className="w-full max-w-[88px] rounded-lg border border-gray-200 px-2.5 py-1.5"
+                    aria-label={`Discount percent for ${row.label}`}
+                  />
+                </td>
+                <td className="px-3 py-3">
+                  <input
+                    disabled={disabled}
                     type="radio"
                     name="defaultDuration"
                     checked={row.isDefault === true}
                     onChange={() => setDefault(row.id)}
                     className="h-4 w-4 border-gray-300"
+                    aria-label={`Default duration ${row.label}`}
                   />
                 </td>
                 <td className="px-3 py-3 text-right">
