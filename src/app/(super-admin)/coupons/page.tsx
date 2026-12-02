@@ -133,6 +133,13 @@ export default function CouponsPage() {
       </div>
 
       <CouponEditor
+        key={
+          editorOpen
+            ? editorMode === "edit"
+              ? `edit-${selectedCoupon?.id ?? "unknown"}`
+              : "create"
+            : "closed"
+        }
         open={editorOpen}
         mode={editorMode}
         coupon={selectedCoupon}

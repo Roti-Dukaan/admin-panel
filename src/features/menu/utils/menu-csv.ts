@@ -151,7 +151,8 @@ export type MenuImportRow = {
   categorySlug?: string;
   categoryName?: string;
   basePrice: number;
-  discountPrice?: number;
+  /** undefined = do not change on update; null = clear discount */
+  discountPrice?: number | null;
   shortDescription?: string;
   description?: string;
   foodType?: string;
@@ -192,6 +193,13 @@ export function parseMenuImportCsv(text: string): MenuImportRow[] {
     const basePrice = parseNum(col(row, 'baseprice'));
     if (!name || basePrice == null) continue;
 
+    const hasDiscountCol = idx('discountprice') >= 0;
+    const discountRaw = col(row, 'discountprice');
+    let discountPrice: number | null | undefined;
+    if (hasDiscountCol) {
+      discountPrice = discountRaw === '' ? null : parseNum(discountRaw) ?? null;
+    }
+
     parsed.push({
       id: col(row, 'id') || undefined,
       name,
@@ -199,7 +207,7 @@ export function parseMenuImportCsv(text: string): MenuImportRow[] {
       categorySlug: col(row, 'categoryslug') || undefined,
       categoryName: col(row, 'categoryname') || undefined,
       basePrice,
-      discountPrice: parseNum(col(row, 'discountprice')),
+      discountPrice,
       shortDescription: col(row, 'shortdescription') || undefined,
       description: col(row, 'description') || undefined,
       foodType: col(row, 'foodtype') || undefined,
@@ -243,7 +251,7 @@ export function importRowToPayload(row: MenuImportRow, categoryId: string): Reco
     name: row.name,
     categoryId,
     basePrice: row.basePrice,
-    ...(row.discountPrice != null ? { discountPrice: row.discountPrice } : {}),
+    ...(row.discountPrice !== undefined ? { discountPrice: row.discountPrice } : {}),
     shortDescription: row.shortDescription,
     description: row.description,
     foodType,

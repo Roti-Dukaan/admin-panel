@@ -35,6 +35,19 @@ function parseNutritionValue(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function normalizeDiscountPriceForSave(
+  regularPrice: number,
+  discountPrice: number | null | undefined,
+): number | null {
+  if (discountPrice == null || Number.isNaN(discountPrice) || discountPrice <= 0) {
+    return null;
+  }
+  if (!Number.isFinite(regularPrice) || discountPrice >= regularPrice - 0.009) {
+    return null;
+  }
+  return discountPrice;
+}
+
 function mapApiVariants(api: ApiFoodItem): FoodItemVariant[] {
   return (api.variants ?? []).map((variant) => ({
     id: variant.id,
@@ -385,20 +398,18 @@ export const useMenuStore = create<MenuStore>((set, get) => ({
   addFood: async (data, imageFile) => {
     try {
       const activeVariants = (data.variants ?? []).filter((variant) => variant.name.trim());
+      const basePrice =
+        activeVariants.length > 0
+          ? (activeVariants.find((variant) => variant.isDefault)?.price ?? activeVariants[0].price)
+          : data.price;
       const dto: Record<string, unknown> = {
         name: data.name,
         description: data.description,
         shortDescription: data.shortDescription,
         categoryId: get().categories.find(c => c.name === data.category || c.slug === data.category)?.id || '',
-        basePrice: activeVariants.length > 0
-          ? (activeVariants.find((variant) => variant.isDefault)?.price ?? activeVariants[0].price)
-          : data.price,
+        basePrice,
         discountPrice:
-          activeVariants.length > 0
-            ? null
-            : data.discountPrice != null && data.discountPrice > 0
-              ? data.discountPrice
-              : null,
+          activeVariants.length > 0 ? null : normalizeDiscountPriceForSave(basePrice, data.discountPrice),
         variants: activeVariants.map((variant, index) => ({
           name: variant.name.trim(),
           price: variant.price,
@@ -440,20 +451,18 @@ export const useMenuStore = create<MenuStore>((set, get) => ({
   updateFood: async (id, data, imageFile) => {
     try {
       const activeVariants = (data.variants ?? []).filter((variant) => variant.name.trim());
+      const basePrice =
+        activeVariants.length > 0
+          ? (activeVariants.find((variant) => variant.isDefault)?.price ?? activeVariants[0].price)
+          : data.price;
       const dto: Record<string, unknown> = {
         name: data.name,
         description: data.description,
         shortDescription: data.shortDescription,
         categoryId: get().categories.find(c => c.name === data.category || c.slug === data.category)?.id,
-        basePrice: activeVariants.length > 0
-          ? (activeVariants.find((variant) => variant.isDefault)?.price ?? activeVariants[0].price)
-          : data.price,
+        basePrice,
         discountPrice:
-          activeVariants.length > 0
-            ? null
-            : data.discountPrice != null && data.discountPrice > 0
-              ? data.discountPrice
-              : null,
+          activeVariants.length > 0 ? null : normalizeDiscountPriceForSave(basePrice, data.discountPrice),
         variants: activeVariants.map((variant, index) => ({
           id: variant.id,
           name: variant.name.trim(),

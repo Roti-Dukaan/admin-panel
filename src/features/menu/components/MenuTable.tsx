@@ -18,6 +18,12 @@ import { FoodItem, CUSTOMER_LABEL_CONFIG, CustomerLabel } from "../types/menu";
 import { CategoryBadge } from "./CategoryBadge";
 import { MenuAvailabilityToggle } from "./MenuAvailabilityToggle";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
+import {
+  formatRupee,
+  hasMenuCatalogDiscount,
+  menuCustomerUnitPrice,
+  menuItemNamedVariants,
+} from "../utils/menu-pricing";
 
 const columnHelper = createColumnHelper<FoodItem>();
 
@@ -129,20 +135,33 @@ export function MenuTable() {
       header: "Category",
       cell: (info) => <CategoryBadge category={info.getValue()} />,
     }),
-    columnHelper.accessor("price", {
-      header: "Price",
+    columnHelper.display({
+      id: "pricing",
+      header: "Pricing",
       cell: (info) => {
-        const variantCount = info.row.original.variants?.filter((variant) => variant.name.trim()).length ?? 0;
-        return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-bold text-gray-900">
-              ₹{typeof info.getValue() === 'number' && info.getValue() > 99999
-                ? (info.getValue() / 100000).toFixed(1) + 'L'
-                : info.getValue()}
-            </span>
-            {variantCount > 0 && (
+        const food = info.row.original;
+        const variantCount = menuItemNamedVariants(food).length;
+        const onSale = hasMenuCatalogDiscount(food);
+        const customerPays = menuCustomerUnitPrice(food);
+
+        if (variantCount > 0) {
+          return (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-bold text-gray-900">From ₹{formatRupee(customerPays)}</span>
               <span className="text-[11px] text-gray-500">{variantCount} variants</span>
+            </div>
+          );
+        }
+
+        return (
+          <div className="flex flex-col gap-0.5 max-w-[140px]">
+            <span className="text-sm font-bold text-gray-900">₹{formatRupee(food.basePrice)}</span>
+            {onSale && food.discountPrice != null && (
+              <span className="text-[11px] font-medium text-amber-800">
+                Sale ₹{formatRupee(food.discountPrice)}
+              </span>
             )}
+            <span className="text-[10px] text-gray-500">Customer pays ₹{formatRupee(customerPays)}</span>
           </div>
         );
       },
