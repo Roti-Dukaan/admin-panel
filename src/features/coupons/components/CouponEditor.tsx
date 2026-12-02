@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,10 @@ import {
 import { foodItemApi } from "@/lib/api/food.api";
 import { DatetimeAmPmInput } from "@/components/shared/DatetimeAmPmInput";
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from "@/lib/datetime-local";
+import {
+  couponToFormInput,
+  defaultCouponFormInput,
+} from "../utils/coupon-form";
 
 interface BranchOption {
   id: string;
@@ -82,24 +86,7 @@ export function CouponEditor({
   const [formError, setFormError] = useState<string | null>(null);
   const [menuItems, setMenuItems] = useState<{ id: string; name: string }[]>([]);
   const [menuSearch, setMenuSearch] = useState("");
-  const [form, setForm] = useState<CreateCouponInput>({
-    code: "",
-    title: "",
-    description: "",
-    discountType: "FLAT",
-    discountValue: 10,
-    minOrderValue: 0,
-    validFrom: new Date().toISOString(),
-    validTill: new Date(Date.now() + 30 * 86400000).toISOString(),
-    active: true,
-    applicableBranchIds: [],
-    applicableOrderTypes: ["REALTIME_ONLY"],
-    applicableFoodItemIds: [],
-    freeItemUnits: 1,
-    applicableDeliveryTypes: ["QUICK", "SCHEDULED"],
-    firstOrderOnly: false,
-    autoApply: false,
-  });
+  const [form, setForm] = useState<CreateCouponInput>(() => defaultCouponFormInput());
 
   useEffect(() => {
     if (!open) return;
@@ -111,56 +98,17 @@ export function CouponEditor({
       .catch(() => setMenuItems([]));
   }, [open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setFormError(null);
-    if (coupon && mode === "edit") {
-      setForm({
-        code: coupon.code,
-        title: coupon.title,
-        description: coupon.description ?? "",
-        discountType: coupon.discountType,
-        discountValue: coupon.discountValue,
-        minOrderValue: coupon.minOrderValue,
-        maxDiscountAmount: coupon.maxDiscountAmount ?? undefined,
-        totalUsageLimit: coupon.totalUsageLimit ?? undefined,
-        perUserUsageLimit: coupon.perUserUsageLimit ?? undefined,
-        validFrom: coupon.validFrom,
-        validTill: coupon.validTill,
-        active: coupon.active,
-        applicableBranchIds: coupon.applicableBranchIds ?? [],
-        applicableOrderTypes: coupon.applicableOrderTypes?.length
-          ? coupon.applicableOrderTypes
-          : ["REALTIME_ONLY"],
-        applicableFoodItemIds: coupon.applicableFoodItemIds ?? [],
-        freeItemUnits: coupon.freeItemUnits ?? 1,
-        applicableDeliveryTypes: coupon.applicableDeliveryTypes?.length
-          ? coupon.applicableDeliveryTypes
-          : ["QUICK", "SCHEDULED"],
-        firstOrderOnly: coupon.firstOrderOnly,
-        autoApply: coupon.autoApply,
-      });
-    } else {
-      setForm({
-        code: "",
-        title: "",
-        description: "",
-        discountType: "FLAT",
-        discountValue: 10,
-        minOrderValue: 0,
-        validFrom: new Date().toISOString(),
-        validTill: new Date(Date.now() + 30 * 86400000).toISOString(),
-        active: true,
-        applicableBranchIds: [],
-        applicableOrderTypes: ["REALTIME_ONLY"],
-        applicableFoodItemIds: [],
-        freeItemUnits: 1,
-        applicableDeliveryTypes: ["QUICK", "SCHEDULED"],
-        firstOrderOnly: false,
-        autoApply: false,
-      });
+    if (mode === "edit" && coupon) {
+      setForm(couponToFormInput(coupon));
+      return;
     }
-  }, [open, coupon, mode]);
+    if (mode === "create") {
+      setForm(defaultCouponFormInput());
+    }
+  }, [open, mode, coupon]);
 
   if (!open) return null;
 
@@ -291,13 +239,14 @@ export function CouponEditor({
               <div className="space-y-2">
                 <Label>Discount Type</Label>
                 <Select
+                  key={`discount-type-${coupon?.id ?? "new"}-${form.discountType}`}
                   value={form.discountType}
                   onValueChange={(v) =>
                     setForm({ ...form, discountType: v as CouponDiscountType })
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Select discount type" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="FLAT">Flat (₹)</SelectItem>

@@ -10,6 +10,8 @@ import { FoodImageUploader } from "./FoodImageUploader";
 import { HealthTagSelector } from "./HealthTagSelector";
 import { FoodPreview } from "./FoodPreview";
 import { FoodVariantsEditor } from "./FoodVariantsEditor";
+import { CatalogPricingSummary } from "./CatalogPricingSummary";
+import { menuItemNamedVariants } from "../utils/menu-pricing";
 import type { FoodItemVariant } from "../types/menu";
 import { foodItemApi } from "@/lib/api/food.api";
 
@@ -117,6 +119,17 @@ export function FoodDrawer() {
 
   const watchAll = watch();
   const hasNamedVariants = variants.some((variant) => variant.name.trim());
+  const pricingSnapshot = selectedFood && (isEdit || isView)
+    ? {
+        basePrice: isEdit ? watch("price") : selectedFood.basePrice,
+        discountPrice: (() => {
+          const d = isEdit ? watch("discountPrice") : selectedFood.discountPrice;
+          return d == null || Number.isNaN(d) || d <= 0 ? null : d;
+        })(),
+        variants,
+        price: selectedFood.price,
+      }
+    : null;
 
   useEffect(() => {
     setImageFile(null);
@@ -266,6 +279,9 @@ export function FoodDrawer() {
               </Section>
 
               <Section title="Pricing & Timing">
+                {pricingSnapshot && (isEdit || isView) && (
+                  <CatalogPricingSummary food={pricingSnapshot} mode={isView ? "view" : "edit"} />
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {variants.filter((variant) => variant.name.trim()).length === 0 && (
                     <>
@@ -282,6 +298,9 @@ export function FoodDrawer() {
                           placeholder="MRP / list price"
                           disabled={isView}
                         />
+                        <p className="mt-1 text-xs text-gray-500">
+                          Shown as strikethrough on the app when a discounted price is set.
+                        </p>
                       </Field>
                       <Field
                         label="Discounted price (₹)"
@@ -305,6 +324,10 @@ export function FoodDrawer() {
                           placeholder="Optional — customer pays this"
                           disabled={isView}
                         />
+                        <p className="mt-1 text-xs text-amber-800">
+                          If this field has a value, the menu list and app charge that amount—not the regular price.
+                          Leave blank when customers should pay the full regular price.
+                        </p>
                       </Field>
                     </>
                   )}
@@ -313,6 +336,12 @@ export function FoodDrawer() {
                     <Input {...register("preparationTime", { required: "Preparation time is required", min: { value: 1, message: "Must be at least 1 minute" } })} type="number" placeholder="15" />
                   </Field>
                 </div>
+                {hasNamedVariants && !isView && (
+                  <p className="text-xs font-medium text-amber-800">
+                    Saving updates prices from variants ({menuItemNamedVariants(variants).length} size
+                    {menuItemNamedVariants(variants).length === 1 ? "" : "s"})—the regular price field is hidden.
+                  </p>
+                )}
                 <FoodVariantsEditor
                   variants={variants}
                   onChange={setVariants}

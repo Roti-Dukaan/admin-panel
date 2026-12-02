@@ -1,5 +1,10 @@
 import { apiClient } from "@/lib/api/http";
 import { Coupon, CreateCouponInput, UpdateCouponInput } from "../types/coupon";
+import {
+  normalizeDeliveryTypes,
+  normalizeDiscountType,
+  normalizeOrderTypes,
+} from "../utils/coupon-form";
 
 function coerceNumber(value: unknown, fallback = 0): number {
   if (value == null || value === "") return fallback;
@@ -26,7 +31,7 @@ function normalizeCoupon(raw: Record<string, unknown>): Coupon {
     code: String(raw.code),
     title: String(raw.title),
     description: (raw.description as string | null) ?? null,
-    discountType: raw.discountType as Coupon["discountType"],
+    discountType: normalizeDiscountType(raw.discountType),
     discountValue: coerceNumber(raw.discountValue),
     minOrderValue: coerceNumber(raw.minOrderValue, 0),
     maxDiscountAmount: raw.maxDiscountAmount != null ? coerceNumber(raw.maxDiscountAmount) : null,
@@ -35,9 +40,7 @@ function normalizeCoupon(raw: Record<string, unknown>): Coupon {
     validFrom: coerceIsoDate(raw.validFrom),
     validTill: coerceIsoDate(raw.validTill),
     active: Boolean(raw.active),
-    applicableOrderTypes: Array.isArray(raw.applicableOrderTypes)
-      ? (raw.applicableOrderTypes as string[])
-      : ["REALTIME_ONLY"],
+    applicableOrderTypes: normalizeOrderTypes(raw.applicableOrderTypes),
     applicableBranchIds: Array.isArray(raw.applicableBranchIds)
       ? (raw.applicableBranchIds as string[])
       : null,
@@ -45,9 +48,7 @@ function normalizeCoupon(raw: Record<string, unknown>): Coupon {
       ? (raw.applicableFoodItemIds as string[])
       : null,
     freeItemUnits: coerceNumber(raw.freeItemUnits, 1),
-    applicableDeliveryTypes: Array.isArray(raw.applicableDeliveryTypes)
-      ? (raw.applicableDeliveryTypes as Coupon["applicableDeliveryTypes"])
-      : ["QUICK", "SCHEDULED"],
+    applicableDeliveryTypes: normalizeDeliveryTypes(raw.applicableDeliveryTypes),
     firstOrderOnly: Boolean(raw.firstOrderOnly),
     autoApply: Boolean(raw.autoApply),
     usageCount: coerceNumber(raw.usageCount, 0),

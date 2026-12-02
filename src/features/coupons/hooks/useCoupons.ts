@@ -22,7 +22,7 @@ interface CouponStore {
   setStatusFilter: (f: CouponStatusFilter) => void;
   loadCoupons: () => Promise<void>;
   openCreateEditor: () => void;
-  openEditEditor: (coupon: Coupon) => void;
+  openEditEditor: (coupon: Coupon) => Promise<void>;
   closeEditor: () => void;
   createCoupon: (input: CreateCouponInput) => Promise<void>;
   updateCoupon: (id: string, input: UpdateCouponInput) => Promise<void>;
@@ -55,8 +55,15 @@ export const useCouponStore = create<CouponStore>((set, get) => ({
 
   openCreateEditor: () =>
     set({ editorOpen: true, editorMode: "create", selectedCoupon: null }),
-  openEditEditor: (selectedCoupon) =>
-    set({ editorOpen: true, editorMode: "edit", selectedCoupon }),
+  openEditEditor: async (coupon) => {
+    try {
+      const fresh = await couponsApi.getById(coupon.id);
+      set({ editorOpen: true, editorMode: "edit", selectedCoupon: fresh });
+    } catch {
+      toast.error("Could not load coupon details.");
+      set({ editorOpen: true, editorMode: "edit", selectedCoupon: coupon });
+    }
+  },
   closeEditor: () => set({ editorOpen: false, selectedCoupon: null }),
 
   createCoupon: async (input) => {

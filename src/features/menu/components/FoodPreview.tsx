@@ -4,11 +4,16 @@ import { Star, Clock } from "lucide-react";
 import { HEALTH_TAG_CONFIG, CUSTOMER_LABEL_CONFIG, CustomerLabel, HealthTag, FoodType } from "../types/menu";
 import { useMenuStore } from "../hooks/useMenu";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
+import { formatRupee, hasMenuCatalogDiscount, menuCustomerUnitPrice } from "../utils/menu-pricing";
+import type { FoodItem } from "../types/menu";
 
 interface FoodPreviewProps {
   food: {
     name: string;
     price: number;
+    basePrice?: number;
+    discountPrice?: number | null;
+    variants?: FoodItem["variants"];
     category?: string;
     shortDescription?: string;
     isFeatured?: boolean;
@@ -25,6 +30,14 @@ export function FoodPreview({ food }: FoodPreviewProps) {
   const getCategoryByName = useMenuStore((s) => s.getCategoryByName);
   const category = food.category || "";
   const cat = getCategoryByName(category);
+  const pricingFood = {
+    price: food.price,
+    basePrice: food.basePrice ?? food.price,
+    discountPrice: food.discountPrice ?? null,
+    variants: food.variants ?? [],
+  };
+  const onSale = hasMenuCatalogDiscount(pricingFood);
+  const customerPays = menuCustomerUnitPrice(pricingFood);
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -72,7 +85,16 @@ export function FoodPreview({ food }: FoodPreviewProps) {
               <p className="text-xs text-gray-500 mt-0.5">{food.shortDescription}</p>
             )}
           </div>
-          <span className="text-lg font-bold text-gray-900">₹{food.price}</span>
+          <div className="text-right">
+            {onSale ? (
+              <>
+                <span className="text-xs text-gray-400 line-through">₹{formatRupee(pricingFood.basePrice)}</span>
+                <span className="block text-lg font-bold text-gray-900">₹{formatRupee(customerPays)}</span>
+              </>
+            ) : (
+              <span className="text-lg font-bold text-gray-900">₹{formatRupee(customerPays)}</span>
+            )}
+          </div>
         </div>
 
         {/* Category + Time */}
