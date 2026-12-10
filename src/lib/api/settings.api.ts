@@ -56,6 +56,7 @@ export interface DeliveryConfigData {
   maximumOrderAmount: number;
   allowScheduledDelivery: boolean;
   allowInstantDelivery: boolean;
+  allowStorePickup: boolean;
   pincodes: PincodeData[];
 }
 

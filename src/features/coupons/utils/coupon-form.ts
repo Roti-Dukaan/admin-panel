@@ -28,7 +28,7 @@ export function normalizeOrderTypes(value: unknown): CouponOrderType[] {
 
 export function normalizeDeliveryTypes(value: unknown): CouponDeliveryType[] {
   if (!Array.isArray(value)) return ["QUICK", "SCHEDULED"];
-  const allowed = new Set<CouponDeliveryType>(["QUICK", "SCHEDULED"]);
+  const allowed = new Set<CouponDeliveryType>(["QUICK", "SCHEDULED", "PICKUP"]);
   const next = value
     .map((item) => String(item).trim().toUpperCase() as CouponDeliveryType)
     .filter((item): item is CouponDeliveryType => allowed.has(item));
@@ -74,7 +74,7 @@ export function defaultCouponFormInput(): CreateCouponInput {
     applicableOrderTypes: ["REALTIME_ONLY"],
     applicableFoodItemIds: [],
     freeItemUnits: 1,
-    applicableDeliveryTypes: ["QUICK", "SCHEDULED"],
+    applicableDeliveryTypes: ["QUICK", "SCHEDULED", "PICKUP"],
     firstOrderOnly: false,
     autoApply: false,
   };

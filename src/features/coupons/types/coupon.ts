@@ -1,6 +1,6 @@
 export type CouponDiscountType = "FLAT" | "PERCENTAGE";
 export type CouponOrderType = "REALTIME_ONLY" | "SUBSCRIPTION_ONLY";
-export type CouponDeliveryType = "QUICK" | "SCHEDULED";
+export type CouponDeliveryType = "QUICK" | "SCHEDULED" | "PICKUP";
 
 export interface Coupon {
   id: string;

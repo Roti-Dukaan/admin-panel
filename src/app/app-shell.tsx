@@ -41,6 +41,7 @@ const SIDEBAR_ROUTES = [
   "/branch/team",
   "/branch/reports",
   "/branch/profile",
+  "/branch/settings",
   "/branch-inventory",
   "/support",
   "/branch/support",

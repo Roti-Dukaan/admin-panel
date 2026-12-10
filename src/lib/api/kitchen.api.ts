@@ -247,6 +247,9 @@ export const kitchenApi = {
   markReady: (id: string): Promise<KitchenStageUpdateResponse> =>
     unwrap(apiClient.patch(`/admin/kitchen/orders/${id}/ready`)),
 
+  markStorePickupCollected: (id: string): Promise<KitchenStageUpdateResponse> =>
+    unwrap(apiClient.patch(`/admin/kitchen/orders/${id}/pickup-collected`)),
+
   /** GET /admin/kitchen/status — current kitchen operational status. */
   getKitchenStatus: (): Promise<KitchenOperationsStatus> =>
     unwrap(apiClient.get(`/admin/kitchen/status`)),

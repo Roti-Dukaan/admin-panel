@@ -17,6 +17,8 @@ export interface ApiCustomer {
   isVerified: boolean;
   isActive: boolean;
   lastLoginAt: string | null;
+  /** Max of last login, cart/order activity, location refresh. */
+  lastActiveAt?: string | null;
   createdAt: string;
   updatedAt: string;
   branchId: string | null;

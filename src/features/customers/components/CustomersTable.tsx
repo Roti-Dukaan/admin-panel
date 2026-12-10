@@ -142,7 +142,7 @@ export function CustomersTable() {
         ),
       },
       {
-        accessorKey: "lastLoginAt",
+        accessorKey: "lastActiveAt",
         header: ({ column }) => (
           <button
             className="flex items-center gap-1 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400 hover:text-gray-600"
@@ -152,8 +152,9 @@ export function CustomersTable() {
             {column.getIsSorted() === "asc" ? <ArrowUp className="h-3 w-3" /> : column.getIsSorted() === "desc" ? <ArrowDown className="h-3 w-3" /> : <ArrowUpDown className="h-3 w-3 opacity-40" />}
           </button>
         ),
-        cell: ({ getValue }) => {
-          const val = getValue() as string | null;
+        cell: ({ row }) => {
+          const val =
+            row.original.lastActiveAt ?? row.original.lastLoginAt;
           return <span className="text-sm text-gray-600">{val ? formatDate(val) : "—"}</span>;
         },
       },

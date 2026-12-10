@@ -55,6 +55,7 @@ export default function DeliverySettingsSidebar({
         setForm({
           allowScheduledOrders: data.allowScheduledOrders,
           allowSubscriptions: data.allowSubscriptions,
+          allowStorePickup: data.allowStorePickup ?? true,
         })
         setDeliveryPolygon(parseDeliveryPolygon(data.deliveryPolygon))
       })
@@ -181,6 +182,16 @@ export default function DeliverySettingsSidebar({
                       className="h-4 w-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
                     />
                     <span className="text-sm font-medium text-gray-700">Allow Subscriptions</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.allowStorePickup ?? settings.allowStorePickup ?? true}
+                      onChange={(e) => setForm({ ...form, allowStorePickup: e.target.checked })}
+                      disabled={!canEdit}
+                      className="h-4 w-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
+                    />
+                    <span className="text-sm font-medium text-gray-700">Allow Store Pickup</span>
                   </label>
                 </div>
               </div>

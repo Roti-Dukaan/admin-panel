@@ -71,6 +71,7 @@ export function KitchenColumn({
   customerOrderCounts,
   onOpen,
   onAction,
+  onPickupCollected,
   onCancel,
   updatingId,
   cancellingId,
@@ -83,6 +84,7 @@ export function KitchenColumn({
   customerOrderCounts: Map<string, { count: number; name: string }>;
   onOpen: (order: KitchenOrderView) => void;
   onAction: (orderId: string, action: "preparing" | "ready") => void;
+  onPickupCollected?: (orderId: string) => void;
   onCancel: (order: KitchenOrderView) => void;
   updatingId: string | null;
   cancellingId: string | null;
@@ -130,6 +132,9 @@ export function KitchenColumn({
               }
               onOpen={() => onOpen(order)}
               onAction={(action) => onAction(order.orderId, action)}
+              onPickupCollected={
+                onPickupCollected ? () => onPickupCollected(order.orderId) : undefined
+              }
               onCancel={() => onCancel(order)}
               isUpdating={updatingId === order.orderId}
               isCancelling={cancellingId === order.orderId}

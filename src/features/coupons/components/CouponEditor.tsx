@@ -401,6 +401,14 @@ export function CouponEditor({
                   />
                   Scheduled slot delivery
                 </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={(form.applicableDeliveryTypes ?? []).includes("PICKUP")}
+                    onChange={() => toggleDeliveryType("PICKUP")}
+                  />
+                  Store pickup
+                </label>
               </div>
               <p className="text-xs text-gray-500">
                 For launch promos like “free meal on schedule”, enable scheduled only.

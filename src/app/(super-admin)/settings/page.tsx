@@ -506,6 +506,7 @@ function DeliveryTab({
     maximumOrderAmount: 10000,
     allowScheduledDelivery: false,
     allowInstantDelivery: true,
+    allowStorePickup: false,
   });
 
   useEffect(() => {
@@ -517,6 +518,7 @@ function DeliveryTab({
         maximumOrderAmount: data.maximumOrderAmount ?? 10000,
         allowScheduledDelivery: data.allowScheduledDelivery ?? false,
         allowInstantDelivery: data.allowInstantDelivery ?? true,
+        allowStorePickup: data.allowStorePickup ?? false,
       });
       return;
     }
@@ -529,6 +531,7 @@ function DeliveryTab({
         maximumOrderAmount: business.maximumOrderAmount ?? 10000,
         allowScheduledDelivery: false,
         allowInstantDelivery: true,
+        allowStorePickup: false,
       });
     }
   }, [data, business]);
@@ -554,6 +557,7 @@ function DeliveryTab({
       </div>
       <Toggle checked={form.allowInstantDelivery} onChange={(v) => set("allowInstantDelivery", v)} label="Allow instant delivery" />
       <Toggle checked={form.allowScheduledDelivery} onChange={(v) => set("allowScheduledDelivery", v)} label="Allow scheduled delivery" />
+      <Toggle checked={form.allowStorePickup} onChange={(v) => set("allowStorePickup", v)} label="Allow store pickup" />
       <SaveButton
         saving={saving}
         onClick={() =>
@@ -564,6 +568,7 @@ function DeliveryTab({
             maximumOrderAmount: Number(form.maximumOrderAmount) || 10000,
             allowInstantDelivery: form.allowInstantDelivery,
             allowScheduledDelivery: form.allowScheduledDelivery,
+            allowStorePickup: form.allowStorePickup,
           })
         }
       />
