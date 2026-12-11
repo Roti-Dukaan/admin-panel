@@ -2,6 +2,8 @@
 export const SUPER_ADMIN_ROUTE_PREFIXES = [
   '/dashboard',
   '/orders',
+  '/kitchen',
+  '/kitchen-production',
   '/deliveries',
   '/menu',
   '/customers',
@@ -14,6 +16,7 @@ export const SUPER_ADMIN_ROUTE_PREFIXES = [
   '/areas',
   '/audit-logs',
   '/branches',
+  '/states',
   '/cities',
   '/branch-inventory',
   '/subscription-operations',

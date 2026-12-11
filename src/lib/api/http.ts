@@ -58,7 +58,7 @@ apiClient.interceptors.response.use(
 
       if (!refreshToken) {
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('admin-auth');
+          useAdminAuthStore.getState().logout();
         }
         return Promise.reject(error);
       }
@@ -104,7 +104,7 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch {
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('admin-auth');
+          useAdminAuthStore.getState().logout();
           window.dispatchEvent(new Event('auth:logout'));
         }
         return Promise.reject(error);

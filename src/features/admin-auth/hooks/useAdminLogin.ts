@@ -6,11 +6,7 @@ import { toast } from "sonner"
 import type { AuthStep } from "../types/admin-auth"
 import { adminAuthApi } from "../api/admin-auth.api"
 import { useAdminAuthStore } from "../store/admin-auth-store"
-import {
-  getPostLoginPath,
-  resolvePrimaryRole,
-  workspaceFromRoles,
-} from "../utils/role-utils"
+import { getPostLoginPath } from "../utils/role-utils"
 import { isDevOtpVisible } from "@/lib/env"
 import { normalizeEmail } from "@/lib/utils/email"
 
@@ -86,19 +82,13 @@ export function useAdminLogin() {
         result.refreshToken,
       )
 
-      const role = resolvePrimaryRole(result.admin.roles) || 'SUPER_ADMIN'
-      const workspace = workspaceFromRoles(result.admin.roles) || 'SUPER_ADMIN'
-
-      if (typeof window !== 'undefined') {
-        document.cookie = `workspace=${workspace}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`
-        document.cookie = `user-role=${role}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`
-        if (result.admin.branchId) {
-          document.cookie = `branch-id=${result.admin.branchId}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`
-        }
-      }
-
       toast.success("Login successful!")
-      router.push(getPostLoginPath(result.admin.roles))
+      const params = new URLSearchParams(window.location.search)
+      const next = params.get("next")
+      const fallback = getPostLoginPath(result.admin.roles)
+      const destination =
+        next && next.startsWith("/") && !next.startsWith("//") ? next : fallback
+      router.push(destination)
     } catch (err: any) {
       const message = err?.response?.data?.message || "Invalid OTP"
       toast.error(message)
