@@ -30,6 +30,7 @@ export interface Branch {
   estimatedDeliveryTime?: number;
   allowScheduledOrders: boolean;
   allowSubscriptions: boolean;
+  allowStorePickup?: boolean;
   createdAt: string;
   updatedAt: string;
   city?: { id: string; name: string; code: string };
@@ -51,6 +52,7 @@ export interface DeliverySettings {
   estimatedDeliveryTime?: number;
   allowScheduledOrders: boolean;
   allowSubscriptions: boolean;
+  allowStorePickup?: boolean;
   latitude: number;
   longitude: number;
   name: string;
@@ -119,6 +121,7 @@ export interface UpdateDeliverySettingsDTO {
   deliveryPolygon?: LatLngPoint[];
   allowScheduledOrders?: boolean;
   allowSubscriptions?: boolean;
+  allowStorePickup?: boolean;
 }
 
 export interface BranchFilters {

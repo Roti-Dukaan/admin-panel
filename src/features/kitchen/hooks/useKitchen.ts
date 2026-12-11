@@ -126,6 +126,21 @@ export function useKitchenOrderDetail(id: string | null) {
  * Updates the board cache immediately so cards move columns without waiting
  * for the network; rolls back on error.
  */
+export function useKitchenPickupCollectedMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderId: string) => kitchenApi.markStorePickupCollected(orderId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: KITCHEN_QUERY_KEY });
+      toast.success("Pickup marked as collected");
+    },
+    onError: (err) => {
+      toast.error(extractApiError(err, "Could not mark pickup as collected"));
+    },
+  });
+}
+
 export function useKitchenStageMutation() {
   const qc = useQueryClient();
 

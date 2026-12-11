@@ -48,6 +48,7 @@ export function FoodPreview({ food }: FoodPreviewProps) {
             src={food.imageUrl}
             alt={food.name}
             className="h-full w-full object-cover"
+            sizes="(max-width: 640px) 100vw, 320px"
             priority
           />
         ) : (

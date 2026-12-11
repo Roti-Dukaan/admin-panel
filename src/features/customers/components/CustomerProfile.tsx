@@ -95,10 +95,21 @@ function InformationSection({ customer }: { customer: Customer }) {
         <div className="flex items-center gap-3 rounded-lg border border-gray-100 p-3">
           <Clock className="h-4 w-4 text-gray-400" />
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Last Login</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Last Active</p>
             <p className="text-sm font-medium text-gray-900">
-              {customer.lastLoginAt ? formatDateTime(customer.lastLoginAt) : "Never"}
+              {customer.lastActiveAt
+                ? formatDateTime(customer.lastActiveAt)
+                : customer.lastLoginAt
+                  ? formatDateTime(customer.lastLoginAt)
+                  : "Never"}
             </p>
+            {customer.lastLoginAt &&
+              customer.lastActiveAt &&
+              customer.lastLoginAt !== customer.lastActiveAt && (
+                <p className="mt-0.5 text-[11px] text-gray-500">
+                  Last login {formatDateTime(customer.lastLoginAt)}
+                </p>
+              )}
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border border-gray-100 p-3">

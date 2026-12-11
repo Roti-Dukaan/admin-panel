@@ -48,7 +48,7 @@ export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
 
   const branchPaths = React.useMemo(() => [
     '/branch/dashboard', '/branch/orders', '/branch/kitchen', '/branch/production',
-    '/branch/menu', '/branch/inventory', '/branch/delivery', '/branch/customers', '/branch/team', '/branch/reports', '/branch/profile'
+    '/branch/menu', '/branch/inventory', '/branch/delivery', '/branch/customers', '/branch/team', '/branch/reports', '/branch/settings', '/branch/profile'
   ], [])
 
   const visibleNavItems = React.useMemo(() => {

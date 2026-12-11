@@ -37,6 +37,7 @@ export const BRANCH_MANAGER_NAVIGATION: NavItem[] = [
   { label: "Customers", href: "/branch/customers", icon: Users, workspace: 'BRANCH_MANAGER' },
   { label: "Team", href: "/branch/team", icon: UserPlus, workspace: 'BRANCH_MANAGER' },
   { label: "Support", href: "/branch/support", icon: LifeBuoy, workspace: 'BRANCH_MANAGER' },
+  { label: "Settings", href: "/branch/settings", icon: Settings, workspace: 'BRANCH_MANAGER' },
   { label: "Reports", href: "/branch/reports", icon: BarChart3, workspace: 'BRANCH_MANAGER' },
   { label: "Profile", href: "/branch/profile", icon: FileText, workspace: 'BRANCH_MANAGER' },
 ]

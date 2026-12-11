@@ -16,6 +16,7 @@ export interface Customer {
   isVerified: boolean;
   isActive: boolean;
   lastLoginAt: string | null;
+  lastActiveAt?: string | null;
   createdAt: string;
   updatedAt: string;
   branchId: string | null;

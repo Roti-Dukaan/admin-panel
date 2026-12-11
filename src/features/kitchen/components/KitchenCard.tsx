@@ -20,6 +20,7 @@ export function KitchenCard({
   customerOrderCount,
   onOpen,
   onAction,
+  onPickupCollected,
   onCancel,
   isUpdating,
   isCancelling,
@@ -31,6 +32,7 @@ export function KitchenCard({
   customerOrderCount?: number;
   onOpen: () => void;
   onAction: (action: "preparing" | "ready") => void;
+  onPickupCollected?: () => void;
   onCancel?: () => void;
   isUpdating: boolean;
   isCancelling?: boolean;
@@ -216,7 +218,21 @@ export function KitchenCard({
             Ready For Pickup
           </Button>
         )}
-        {order.kitchenStatus === "READY_FOR_PICKUP" && (
+        {order.kitchenStatus === "READY_FOR_PICKUP" && order.deliveryType === "PICKUP" && onPickupCollected ? (
+          <Button
+            type="button"
+            className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
+            disabled={isUpdating}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPickupCollected();
+            }}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Mark collected at store
+          </Button>
+        ) : null}
+        {order.kitchenStatus === "READY_FOR_PICKUP" && order.deliveryType !== "PICKUP" && (
           <>
             {detail?.delivery?.id ? (
               <KitchenDispatchActions

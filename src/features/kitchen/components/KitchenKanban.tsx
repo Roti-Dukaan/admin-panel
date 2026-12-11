@@ -12,6 +12,7 @@ export function KitchenKanban({
   customerOrderCounts,
   onOpen,
   onAction,
+  onPickupCollected,
   onCancel,
   updatingId,
   cancellingId,
@@ -23,6 +24,7 @@ export function KitchenKanban({
   customerOrderCounts: Map<string, { count: number; name: string }>;
   onOpen: (order: KitchenOrderView) => void;
   onAction: (orderId: string, action: "preparing" | "ready") => void;
+  onPickupCollected?: (orderId: string) => void;
   onCancel: (order: KitchenOrderView) => void;
   updatingId: string | null;
   cancellingId: string | null;
@@ -40,6 +42,7 @@ export function KitchenKanban({
           customerOrderCounts={customerOrderCounts}
           onOpen={onOpen}
           onAction={onAction}
+          onPickupCollected={onPickupCollected}
           onCancel={onCancel}
           updatingId={updatingId}
           cancellingId={cancellingId}

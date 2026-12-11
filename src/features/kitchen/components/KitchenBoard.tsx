@@ -4,7 +4,15 @@ import { useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderCancelDialog } from "@/features/orders/components/OrderCancelDialog";
-import { useKitchenOrders, useKitchenDetailMap, useKitchenStageMutation, useKitchenCancelMutation, useKitchenRealtime, applyKitchenFilters } from "../hooks/useKitchen";
+import {
+  useKitchenOrders,
+  useKitchenDetailMap,
+  useKitchenStageMutation,
+  useKitchenPickupCollectedMutation,
+  useKitchenCancelMutation,
+  useKitchenRealtime,
+  applyKitchenFilters,
+} from "../hooks/useKitchen";
 import { usePrepClock, elapsedSeconds } from "../hooks/usePrepClock";
 import { KitchenStats, type KitchenStatsData } from "./KitchenStats";
 import { ProductionSummary, type ProductionItem } from "./ProductionSummary";
@@ -55,6 +63,7 @@ export function KitchenBoard() {
   const orderIds = useMemo(() => (query.data?.items ?? []).map((i) => i.orderId), [query.data]);
   const detailMap = useKitchenDetailMap(orderIds);
   const mutation = useKitchenStageMutation();
+  const pickupCollectedMutation = useKitchenPickupCollectedMutation();
   const cancelMutation = useKitchenCancelMutation();
   const realtime = useKitchenRealtime({
     onNewOrder: (payload) => {
@@ -170,11 +179,17 @@ export function KitchenBoard() {
 
   const handleRefresh = () => query.refetch();
 
-  const updatingId = mutation.isPending ? (mutation.variables as { id: string } | undefined)?.id ?? null : null;
+  const updatingId =
+    mutation.isPending
+      ? (mutation.variables as { id: string } | undefined)?.id ?? null
+      : pickupCollectedMutation.isPending
+        ? (pickupCollectedMutation.variables as string | undefined) ?? null
+        : null;
   const cancellingId = cancelMutation.isPending
     ? (cancelMutation.variables as { orderId: string } | undefined)?.orderId ?? null
     : null;
   const handleAction = (orderId: string, action: "preparing" | "ready") => mutation.mutate({ id: orderId, action });
+  const handlePickupCollected = (orderId: string) => pickupCollectedMutation.mutate(orderId);
   const handleCancelRequest = (order: KitchenOrderView) => setCancelTarget(order);
   const handleCancelConfirm = (reason: string) => {
     if (!cancelTarget) return;
@@ -231,6 +246,7 @@ const isLoading = query.isLoading;
             customerOrderCounts={customerOrderCounts}
             onOpen={setSelected}
             onAction={handleAction}
+            onPickupCollected={handlePickupCollected}
             onCancel={handleCancelRequest}
             updatingId={updatingId}
             cancellingId={cancellingId}
