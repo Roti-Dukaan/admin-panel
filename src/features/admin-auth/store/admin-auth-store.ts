@@ -3,12 +3,10 @@ import { persist } from 'zustand/middleware';
 import { reconnectRealtimeWithAuth, resetRealtimeAuth } from '@/lib/realtime/socket';
 import type { Workspace } from '@/contexts/WorkspaceContext';
 import { resolvePrimaryRole, workspaceFromRole } from '../utils/role-utils';
+import { clearAdminSessionCookies, setAdminSessionCookies } from '@/lib/auth/client-session-cookie';
 
 function clearAuthCookies() {
-  if (typeof document === 'undefined') return
-  for (const name of ['workspace', 'user-role', 'branch-id']) {
-    document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
-  }
+  clearAdminSessionCookies()
 }
 
 export interface AdminUser {
@@ -62,6 +60,13 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           branchId: user.branchId || null,
           permissions: user.permissions || [],
         })
+        if (workspace && role) {
+          setAdminSessionCookies({
+            workspace,
+            role,
+            branchId: user.branchId || null,
+          })
+        }
         reconnectRealtimeWithAuth()
       },
 

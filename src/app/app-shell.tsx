@@ -6,8 +6,10 @@ import { isSidebarRoute, SidebarProvider } from "@/components/layout/sidebar-pro
 import { AdminAuthGuard } from "@/features/admin-auth/components/AdminAuthGuard"
 import { BranchOrderAlertProvider } from "@/features/orders/components/BranchOrderAlertProvider"
 import { useWorkspace } from "@/contexts/WorkspaceContext"
+import { useAdminAuthStore } from "@/features/admin-auth/store/admin-auth-store"
 import { hydrateAdminAuth } from "@/lib/auth/hydrate-admin-auth"
 import { markAlertSessionStart } from "@/lib/realtime/alert-session"
+import { clearAdminSessionCookies } from "@/lib/auth/client-session-cookie"
 
 const PUBLIC_ROUTES = ["/login", "/invitations"]
 
@@ -15,28 +17,26 @@ function isPublicRoute(pathname: string): boolean {
   return pathname === "/" || PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
 }
 
-const AUTH_GUARD_ROUTES = ["/delivery"]
-
-function isAuthGuardRoute(pathname: string): boolean {
-  return AUTH_GUARD_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`),
-  )
-}
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { isBranchManager } = useWorkspace()
+  const isAuthenticated = useAdminAuthStore((s) => s.isAuthenticated)
   const showSidebar = isSidebarRoute(pathname)
-  const needsAuth = showSidebar || isAuthGuardRoute(pathname)
   const [authReady, setAuthReady] = React.useState(false)
 
   const isPublic = isPublicRoute(pathname)
 
   React.useEffect(() => {
     markAlertSessionStart()
-    return hydrateAdminAuth(() => setAuthReady(true))
+    return hydrateAdminAuth(() => {
+      const state = useAdminAuthStore.getState()
+      if (!state.isAuthenticated && !state.accessToken) {
+        clearAdminSessionCookies()
+      }
+      setAuthReady(true)
+    })
   }, [])
 
-  // Public routes (login, invitations) render immediately — never block behind auth hydration.
   if (!authReady && !isPublic) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -45,19 +45,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     )
   }
 
-  const page = showSidebar ? (
-    <SidebarProvider>
-      <AdminAuthGuard>{children}</AdminAuthGuard>
-    </SidebarProvider>
-  ) : needsAuth ? (
-    <AdminAuthGuard>{children}</AdminAuthGuard>
-  ) : (
-    children
-  )
+  if (authReady && !isPublic && !isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+      </div>
+    )
+  }
 
-  if (isBranchManager && !isPublicRoute(pathname)) {
+  if (isPublic) {
+    return <>{children}</>
+  }
+
+  const guardedContent =
+    showSidebar ? (
+      <SidebarProvider>
+        {children}
+      </SidebarProvider>
+    ) : (
+      children
+    )
+
+  const page = <AdminAuthGuard>{guardedContent}</AdminAuthGuard>
+
+  if (isBranchManager) {
     return <BranchOrderAlertProvider>{page}</BranchOrderAlertProvider>
   }
 
-  return <>{page}</>
+  return page
 }

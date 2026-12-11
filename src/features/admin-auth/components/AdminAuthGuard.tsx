@@ -9,23 +9,23 @@ import {
   workspaceFromRole,
 } from "../utils/role-utils"
 import { isSuperAdminRoute } from "@/lib/rbac/super-admin-routes"
+import { setAdminSessionCookies } from "@/lib/auth/client-session-cookie"
 
-const PUBLIC_PATHS = ["/login"]
+const PUBLIC_PATHS = ["/login", "/invitations"]
 
 function syncAuthCookies(state: ReturnType<typeof useAdminAuthStore.getState>) {
   if (typeof document === "undefined") return
+  if (!state.isAuthenticated) return
 
   const role = state.role || resolvePrimaryRole(state.user?.roles ?? [])
   const workspace = state.workspace || workspaceFromRole(role)
 
-  if (workspace) {
-    document.cookie = `workspace=${workspace}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`
-  }
-  if (role) {
-    document.cookie = `user-role=${role}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`
-  }
-  if (state.branchId) {
-    document.cookie = `branch-id=${state.branchId}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`
+  if (workspace && role) {
+    setAdminSessionCookies({
+      workspace,
+      role,
+      branchId: state.branchId,
+    })
   }
 }
 
@@ -36,20 +36,24 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const workspace = useAdminAuthStore((s) => s.workspace)
   const role = useAdminAuthStore((s) => s.role)
 
-  const isPublic = PUBLIC_PATHS.includes(pathname) || pathname === "/"
+  const isPublic =
+    PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+    pathname === "/"
 
-  React.useEffect(() => {
-    syncAuthCookies(useAdminAuthStore.getState())
+  React.useLayoutEffect(() => {
+    const state = useAdminAuthStore.getState()
+    syncAuthCookies(state)
 
-    const currentWorkspace =
-      workspace || workspaceFromRole(role) || 'SUPER_ADMIN'
-
-    if (!isAuthenticated && !isPublic) {
-      router.replace("/login")
+    if (!state.isAuthenticated && !isPublic) {
+      const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : ""
+      router.replace(`/login${next}`)
       return
     }
 
-    if (isAuthenticated && (pathname === "/login" || pathname === "/")) {
+    const currentWorkspace =
+      state.workspace || workspaceFromRole(state.role)
+
+    if (state.isAuthenticated && (pathname === "/login" || pathname === "/")) {
       if (currentWorkspace === "DELIVERY_BOY") {
         router.replace("/delivery")
       } else if (currentWorkspace === "BRANCH_MANAGER") {
@@ -61,7 +65,7 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     if (
-      isAuthenticated &&
+      state.isAuthenticated &&
       currentWorkspace === "DELIVERY_BOY" &&
       !isPublic &&
       !isDeliveryBoyAllowedPath(pathname)
@@ -71,7 +75,7 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     if (
-      isAuthenticated &&
+      state.isAuthenticated &&
       currentWorkspace === "BRANCH_MANAGER" &&
       !isPublic &&
       isSuperAdminRoute(pathname)
