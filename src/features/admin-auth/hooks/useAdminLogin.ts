@@ -50,14 +50,19 @@ export function useAdminLogin() {
     setIsLoading(true)
     try {
       const result = await adminAuthApi.sendOtp(email)
+      if (result.accountRecognized === false) {
+        setDevOtpHint(null)
+        toast.error(result.message || "No login account for this email")
+        return
+      }
       setStep("otp")
       setCountdown(30)
-      toast.success("OTP sent to your email")
       if (result?.otp && isDevOtpVisible()) {
         setDevOtpHint(result.otp)
-        toast.info(`Dev OTP: ${result.otp}`, { duration: 15000 })
+        toast.success("Dev OTP shown below — enter it to sign in")
       } else {
         setDevOtpHint(null)
+        toast.success("OTP sent to your email")
       }
     } catch (err: any) {
       const message = err?.response?.data?.message || "Failed to send OTP"
@@ -108,11 +113,16 @@ export function useAdminLogin() {
     setIsResending(true)
     try {
       const result = await adminAuthApi.sendOtp(email)
+      if (result.accountRecognized === false) {
+        toast.error(result.message || "No login account for this email")
+        return
+      }
       setCountdown(30)
-      toast.success("OTP resent successfully")
       if (result?.otp && isDevOtpVisible()) {
         setDevOtpHint(result.otp)
-        toast.info(`Dev OTP: ${result.otp}`, { duration: 15000 })
+        toast.success("Dev OTP refreshed below")
+      } else {
+        toast.success("OTP resent successfully")
       }
     } catch (err: any) {
       const message = err?.response?.data?.message || "Failed to resend OTP"

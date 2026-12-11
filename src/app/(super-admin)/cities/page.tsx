@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { citiesApi, type City, type CreateCityDTO, type UpdateCityDTO } from "@/lib/api/master-data/cities.api"
+import { statesApi, type State } from "@/lib/api/master-data/states.api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -28,6 +29,7 @@ const ITEMS_PER_PAGE = 20
 
 export default function CitiesPage() {
   const [cities, setCities] = useState<City[]>([])
+  const [states, setStates] = useState<State[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
@@ -36,10 +38,11 @@ export default function CitiesPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingCity, setEditingCity] = useState<City | null>(null)
-  const [formData, setFormData] = useState<CreateCityDTO>({
+  const [formData, setFormData] = useState<CreateCityDTO & { stateId: string }>({
     name: "",
     code: "",
     state: "",
+    stateId: "",
     country: "India",
   })
   const [saving, setSaving] = useState(false)
@@ -66,10 +69,17 @@ export default function CitiesPage() {
     fetchCities()
   }, [fetchCities])
 
+  useEffect(() => {
+    statesApi
+      .getAllActive()
+      .then((res) => setStates(res.data.data))
+      .catch(() => setStates([]))
+  }, [])
+
   const totalPages = Math.ceil(total / ITEMS_PER_PAGE)
 
   const resetForm = () => {
-    setFormData({ name: "", code: "", state: "", country: "India" })
+    setFormData({ name: "", code: "", state: "", stateId: "", country: "India" })
     setEditingCity(null)
   }
 
@@ -84,6 +94,7 @@ export default function CitiesPage() {
       name: city.name,
       code: city.code,
       state: city.state,
+      stateId: city.stateId || "",
       country: city.country,
     })
     setDialogOpen(true)
@@ -91,12 +102,21 @@ export default function CitiesPage() {
 
   const handleSave = async () => {
     setSaving(true)
+    const payload: CreateCityDTO = {
+      name: formData.name,
+      code: formData.code,
+      country: formData.country,
+      stateId: formData.stateId || undefined,
+      state: formData.stateId
+        ? states.find((s) => s.id === formData.stateId)?.name
+        : formData.state,
+    }
     try {
       if (editingCity) {
-        await citiesApi.update(editingCity.id, formData)
+        await citiesApi.update(editingCity.id, payload)
         toast.success("City updated successfully")
       } else {
-        await citiesApi.create(formData)
+        await citiesApi.create(payload)
         toast.success("City created successfully")
       }
       setDialogOpen(false)
@@ -291,11 +311,34 @@ export default function CitiesPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
-              <Input
-                value={formData.state}
-                onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                placeholder="e.g., Telangana"
-              />
+              <Select
+                modal={false}
+                value={formData.stateId || "__none__"}
+                onValueChange={(value) => {
+                  const id = value === "__none__" ? "" : value
+                  const selected = states.find((s) => s.id === id)
+                  setFormData({
+                    ...formData,
+                    stateId: id,
+                    state: selected?.name || "",
+                  })
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select state" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Select state…</SelectItem>
+                  {states.map((st) => (
+                    <SelectItem key={st.id} value={st.id}>
+                      {st.name} ({st.code})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-gray-500">
+                Add new states under Master Data → States
+              </p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
@@ -308,7 +351,7 @@ export default function CitiesPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || !formData.name || !formData.code || !formData.state}>
+            <Button onClick={handleSave} disabled={saving || !formData.name || !formData.code || !formData.stateId}>
               {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {editingCity ? "Update" : "Create"}
             </Button>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Loader2, Plus } from "lucide-react";
+import { vendorsApi } from "@/lib/api/vendors.api";
 import {
   financeExpenseApi,
   type Expense,
@@ -11,6 +13,19 @@ import {
 } from "@/lib/api/finance-expense.api";
 import { formatRupee } from "@/features/menu/utils/menu-pricing";
 import { BRANCH_OWNERSHIP, type BranchOwnershipModel } from "@/lib/constants/branch-ownership";
+import {
+  FinanceFieldLabel,
+  FinanceFormDialog,
+} from "@/features/finance/components/finance-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Mode = "hq" | "branch";
 
@@ -22,6 +37,23 @@ const STATUS_COLORS: Record<ExpenseStatus, string> = {
   PAID: "bg-blue-50 text-blue-700",
 };
 
+const emptyForm = () => ({
+  title: "",
+  categoryId: "",
+  amount: "",
+  expenseDate: new Date().toISOString().slice(0, 10),
+  vendorId: "",
+  description: "",
+});
+
+type ExpenseVendorOption = {
+  id: string;
+  name: string;
+  code: string | null;
+  scope: ExpenseScope;
+  gstin: string | null;
+};
+
 export function ExpensesWorkspace({ mode }: { mode: Mode }) {
   const [items, setItems] = useState<Expense[]>([]);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
@@ -29,14 +61,9 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    categoryId: "",
-    amount: "",
-    expenseDate: new Date().toISOString().slice(0, 10),
-    vendorName: "",
-    description: "",
-  });
+  const [form, setForm] = useState(emptyForm);
+  const [vendors, setVendors] = useState<ExpenseVendorOption[]>([]);
+  const [vendorsLoading, setVendorsLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,6 +88,29 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (!formOpen) return;
+    let cancelled = false;
+    setVendorsLoading(true);
+    const loadVendors = async () => {
+      try {
+        const res =
+          mode === "hq"
+            ? await vendorsApi.hq.active({ scope: "COMPANY" })
+            : await vendorsApi.branch.active();
+        if (!cancelled) setVendors(res.data.data);
+      } catch {
+        if (!cancelled) setVendors([]);
+      } finally {
+        if (!cancelled) setVendorsLoading(false);
+      }
+    };
+    loadVendors();
+    return () => {
+      cancelled = true;
+    };
+  }, [formOpen, mode]);
+
   const handleCreate = async () => {
     if (!form.title || !form.categoryId || !form.amount) return;
     setSaving(true);
@@ -71,21 +121,14 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
         title: form.title,
         amount: Number(form.amount),
         expenseDate: form.expenseDate,
-        vendorName: form.vendorName || undefined,
+        vendorId: form.vendorId || undefined,
         description: form.description || undefined,
         status: mode === "hq" ? "DRAFT" : undefined,
       };
       if (mode === "hq") await financeExpenseApi.hq.create(body);
       else await financeExpenseApi.branch.create(body);
       setFormOpen(false);
-      setForm({
-        title: "",
-        categoryId: "",
-        amount: "",
-        expenseDate: new Date().toISOString().slice(0, 10),
-        vendorName: "",
-        description: "",
-      });
+      setForm(emptyForm());
       await load();
     } finally {
       setSaving(false);
@@ -110,77 +153,121 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Period total</p>
           <p className="text-2xl font-bold text-gray-900">{formatRupee(summary)}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setFormOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-        >
+        <Button onClick={() => setFormOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" />
           New expense
-        </button>
+        </Button>
       </div>
 
-      {formOpen && (
-        <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-          <p className="text-sm font-semibold text-gray-900">Record expense</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
-              placeholder="Title"
+      <FinanceFormDialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          setFormOpen(open);
+          if (!open) setForm(emptyForm());
+        }}
+        title="Record expense"
+        description={
+          mode === "hq"
+            ? "HQ company expense — branch submissions are listed below"
+            : "Operating cost for your branch — HQ will review and approve"
+        }
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={saving || !form.title || !form.categoryId || !form.amount}
+              onClick={handleCreate}
+            >
+              {saving ? "Saving…" : "Save expense"}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <FinanceFieldLabel>Title</FinanceFieldLabel>
+            <Input
+              placeholder="e.g. Gas cylinder refill"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
-            <select
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
-              value={form.categoryId}
-              onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+          </div>
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Category</FinanceFieldLabel>
+            <Select
+              value={form.categoryId || "__none__"}
+              onValueChange={(v) =>
+                setForm({ ...form, categoryId: v === "__none__" ? "" : v })
+              }
             >
-              <option value="">Category</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Select…</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Amount (₹)</FinanceFieldLabel>
+            <Input
               type="number"
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
-              placeholder="Amount"
+              min={0}
               value={form.amount}
               onChange={(e) => setForm({ ...form, amount: e.target.value })}
             />
-            <input
+          </div>
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Expense date</FinanceFieldLabel>
+            <Input
               type="date"
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
               value={form.expenseDate}
               onChange={(e) => setForm({ ...form, expenseDate: e.target.value })}
             />
-            <input
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm sm:col-span-2"
-              placeholder="Vendor (optional)"
-              value={form.vendorName}
-              onChange={(e) => setForm({ ...form, vendorName: e.target.value })}
-            />
           </div>
-          <div className="flex gap-2 justify-end">
-            <button
-              type="button"
-              className="rounded-lg border px-3 py-1.5 text-sm"
-              onClick={() => setFormOpen(false)}
+          <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <FinanceFieldLabel>Vendor (optional)</FinanceFieldLabel>
+              <Link
+                href={mode === "hq" ? "/finance/vendors" : "/branch/vendors"}
+                className="text-xs font-semibold text-orange-600 hover:underline"
+              >
+                Manage vendors
+              </Link>
+            </div>
+            <Select
+              modal={false}
+              value={form.vendorId || "__none__"}
+              onValueChange={(v) =>
+                setForm({ ...form, vendorId: v === "__none__" ? "" : v })
+              }
+              disabled={vendorsLoading}
             >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
-              onClick={handleCreate}
-            >
-              {saving ? "Saving…" : "Save"}
-            </button>
+              <SelectTrigger>
+                <SelectValue placeholder={vendorsLoading ? "Loading…" : "Select vendor"} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">None</SelectItem>
+                {vendors.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.name}
+                    {v.code ? ` (${v.code})` : ""}
+                    {v.scope === "COMPANY" ? " · HQ" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
-      )}
+      </FinanceFormDialog>
 
       {mode === "hq" && (
         <p className="text-xs text-gray-500 rounded-lg border border-gray-100 bg-white px-3 py-2">
@@ -201,6 +288,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Title</th>
                 {mode === "hq" && <th className="px-4 py-3">Branch</th>}
+                <th className="px-4 py-3">Vendor</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Status</th>
@@ -237,6 +325,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                       )}
                     </td>
                   )}
+                  <td className="px-4 py-3 text-gray-600">{e.vendorName || "—"}</td>
                   <td className="px-4 py-3 text-gray-600">{e.category.name}</td>
                   <td className="px-4 py-3 font-semibold">{formatRupee(e.amount)}</td>
                   <td className="px-4 py-3">
@@ -304,7 +393,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
               ))}
               {!items.length && (
                 <tr>
-                  <td colSpan={mode === "hq" ? 8 : 6} className="px-4 py-10 text-center text-gray-500">
+                  <td colSpan={mode === "hq" ? 9 : 7} className="px-4 py-10 text-center text-gray-500">
                     No expenses yet.
                   </td>
                 </tr>

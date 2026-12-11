@@ -33,6 +33,9 @@ export interface Branch {
   allowSubscriptions: boolean;
   allowStorePickup?: boolean;
   ownershipModel?: BranchOwnershipModel;
+  franchiseOwnerName?: string | null;
+  franchiseOwnerPhone?: string | null;
+  franchiseOwnerEmail?: string | null;
   createdAt: string;
   updatedAt: string;
   city?: { id: string; name: string; code: string };
@@ -80,6 +83,9 @@ export interface CreateBranchDTO {
   status?: BranchStatus;
   isActive?: boolean;
   ownershipModel?: BranchOwnershipModel;
+  franchiseOwnerName?: string;
+  franchiseOwnerPhone?: string;
+  franchiseOwnerEmail?: string;
 }
 
 export interface CreateBranchResponse {
@@ -110,6 +116,9 @@ export interface UpdateBranchDTO {
   status?: BranchStatus;
   isActive?: boolean;
   ownershipModel?: BranchOwnershipModel;
+  franchiseOwnerName?: string;
+  franchiseOwnerPhone?: string;
+  franchiseOwnerEmail?: string;
 }
 
 export interface UpdateBranchResponse {

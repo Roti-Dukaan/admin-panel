@@ -25,10 +25,22 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/** Clicks on portaled UI (Select, Places, etc.) must not dismiss the dialog */
+function shouldIgnoreDialogOutsideEvent(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(
+    target.closest(".pac-container") ||
+      target.closest(".pac-item") ||
+      target.closest("[data-radix-select-content]") ||
+      target.closest("[data-radix-popper-content-wrapper]") ||
+      target.closest('[role="listbox"]'),
+  );
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onPointerDownOutside, onInteractOutside, ...props }, ref) => (
+>(({ className, children, onPointerDownOutside, onInteractOutside, onFocusOutside, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -39,18 +51,22 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
       onPointerDownOutside={(event) => {
-        const target = event.target as HTMLElement | null;
-        if (target?.closest('.pac-container')) {
+        if (shouldIgnoreDialogOutsideEvent(event.target)) {
           event.preventDefault();
         }
         onPointerDownOutside?.(event);
       }}
       onInteractOutside={(event) => {
-        const target = event.target as HTMLElement | null;
-        if (target?.closest('.pac-container')) {
+        if (shouldIgnoreDialogOutsideEvent(event.target)) {
           event.preventDefault();
         }
         onInteractOutside?.(event);
+      }}
+      onFocusOutside={(event) => {
+        if (shouldIgnoreDialogOutsideEvent(event.target)) {
+          event.preventDefault();
+        }
+        onFocusOutside?.(event);
       }}
     >
       {children}

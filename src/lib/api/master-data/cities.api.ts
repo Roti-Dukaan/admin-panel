@@ -5,6 +5,7 @@ export interface City {
   name: string;
   code: string;
   state: string;
+  stateId?: string | null;
   country: string;
   isActive: boolean;
   createdAt: string;
@@ -14,7 +15,8 @@ export interface City {
 export interface CreateCityDTO {
   name: string;
   code: string;
-  state: string;
+  state?: string;
+  stateId?: string;
   country?: string;
   isActive?: boolean;
 }
@@ -23,6 +25,7 @@ export interface UpdateCityDTO {
   name?: string;
   code?: string;
   state?: string;
+  stateId?: string;
   country?: string;
   isActive?: boolean;
 }

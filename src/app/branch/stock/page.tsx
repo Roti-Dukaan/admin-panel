@@ -3,7 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/layout/header";
 import { branchStockApi, type BranchStockRow, type StockMovementType } from "@/lib/api/branch-stock.api";
-import { Loader2, PackagePlus } from "lucide-react";
+import { ArrowRightLeft, PackagePlus } from "lucide-react";
+import {
+  FinanceCenteredLoader,
+  FinanceFieldLabel,
+  FinanceInfoBanner,
+  FinanceFormDialog,
+  FinanceSectionCard,
+} from "@/features/finance/components/finance-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export default function BranchStockPage() {
   const [rows, setRows] = useState<BranchStockRow[]>([]);
@@ -22,6 +39,8 @@ export default function BranchStockPage() {
   const [transferTo, setTransferTo] = useState("");
   const [transferItem, setTransferItem] = useState("");
   const [transferQty, setTransferQty] = useState("");
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferSaving, setTransferSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,88 +89,136 @@ export default function BranchStockPage() {
       />
       <div className="p-6 space-y-4">
         {alerts.length > 0 && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
-            <p className="text-sm font-semibold text-amber-900">Low stock alerts</p>
-            {alerts.map((a) => (
-              <div key={a.id} className="flex items-center justify-between text-sm text-amber-800">
-                <span>
-                  {a.inventoryItem.name} ({a.inventoryItem.sku}) — {a.quantityOnHand} on hand (reorder{" "}
-                  {a.reorderLevel})
-                </span>
-                <button
-                  type="button"
-                  className="text-xs font-semibold underline"
-                  onClick={async () => {
-                    await branchStockApi.acknowledgeAlert(a.id);
-                    load();
-                  }}
-                >
-                  Dismiss
-                </button>
-              </div>
-            ))}
-          </div>
+          <FinanceInfoBanner>
+            <p className="font-semibold text-amber-900 mb-2">Low stock alerts</p>
+            <ul className="space-y-2">
+              {alerts.map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-2 text-amber-900">
+                  <span>
+                    {a.inventoryItem.name} ({a.inventoryItem.sku}) — {a.quantityOnHand} on hand
+                    (reorder {a.reorderLevel})
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 text-amber-900"
+                    onClick={async () => {
+                      await branchStockApi.acknowledgeAlert(a.id);
+                      load();
+                    }}
+                  >
+                    Dismiss
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </FinanceInfoBanner>
         )}
 
-        <div className="rounded-xl border bg-white p-4 space-y-2">
-          <p className="text-sm font-semibold text-gray-900">Request inter-branch transfer</p>
-          <p className="text-xs text-gray-500">HQ completes pending transfers from Finance → stock transfers.</p>
-          <div className="flex flex-wrap gap-2">
-            <input
-              className="rounded-lg border px-3 py-2 text-sm"
-              placeholder="Destination branch UUID"
+        <FinanceSectionCard
+          title="Inter-branch transfer"
+          description="HQ completes requests from Inventory → Stock catalog"
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setTransferOpen(true)}
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" />
+              Request transfer
+            </Button>
+          }
+        >
+          {transfers.filter((t) => t.status === "PENDING").length > 0 ? (
+            <p className="text-sm text-gray-600">
+              {transfers.filter((t) => t.status === "PENDING").length} pending transfer request(s)
+              awaiting HQ approval.
+            </p>
+          ) : (
+            <p className="text-sm text-gray-500">No pending transfer requests.</p>
+          )}
+        </FinanceSectionCard>
+
+        <FinanceFormDialog
+          open={transferOpen}
+          onOpenChange={setTransferOpen}
+          title="Request inter-branch transfer"
+          description="Send stock to another branch — HQ will complete the movement from Stock catalog"
+          footer={
+            <>
+              <Button type="button" variant="outline" onClick={() => setTransferOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  transferSaving || !transferTo || !transferItem || !transferQty
+                }
+                onClick={async () => {
+                  if (!transferTo || !transferItem || !transferQty) return;
+                  setTransferSaving(true);
+                  try {
+                    await branchStockApi.createTransfer({
+                      toBranchId: transferTo,
+                      inventoryItemId: transferItem,
+                      quantity: Number(transferQty),
+                    });
+                    setTransferTo("");
+                    setTransferItem("");
+                    setTransferQty("");
+                    setTransferOpen(false);
+                    await load();
+                  } finally {
+                    setTransferSaving(false);
+                  }
+                }}
+              >
+                {transferSaving ? "Submitting…" : "Submit request"}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Destination branch ID</FinanceFieldLabel>
+            <Input
+              placeholder="Paste branch UUID from HQ"
               value={transferTo}
               onChange={(e) => setTransferTo(e.target.value)}
             />
-            <select
-              className="rounded-lg border px-3 py-2 text-sm"
-              value={transferItem}
-              onChange={(e) => setTransferItem(e.target.value)}
+          </div>
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Item</FinanceFieldLabel>
+            <Select
+              value={transferItem || "__none__"}
+              onValueChange={(v) => setTransferItem(v === "__none__" ? "" : v)}
             >
-              <option value="">Item</option>
-              {rows.map((r) => (
-                <option key={r.inventoryItemId} value={r.inventoryItemId}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-            <input
+              <SelectTrigger>
+                <SelectValue placeholder="Select item" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Select…</SelectItem>
+                {rows.map((r) => (
+                  <SelectItem key={r.inventoryItemId} value={r.inventoryItemId}>
+                    {r.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Quantity</FinanceFieldLabel>
+            <Input
               type="number"
-              className="w-24 rounded-lg border px-3 py-2 text-sm"
-              placeholder="Qty"
+              min={0}
               value={transferQty}
               onChange={(e) => setTransferQty(e.target.value)}
             />
-            <button
-              type="button"
-              className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white"
-              onClick={async () => {
-                if (!transferTo || !transferItem || !transferQty) return;
-                await branchStockApi.createTransfer({
-                  toBranchId: transferTo,
-                  inventoryItemId: transferItem,
-                  quantity: Number(transferQty),
-                });
-                setTransferTo("");
-                setTransferItem("");
-                setTransferQty("");
-                load();
-              }}
-            >
-              Request
-            </button>
           </div>
-          {transfers.filter((t) => t.status === "PENDING").length > 0 && (
-            <p className="text-xs text-gray-600">
-              Pending: {transfers.filter((t) => t.status === "PENDING").length} transfer(s)
-            </p>
-          )}
-        </div>
+        </FinanceFormDialog>
 
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-          </div>
+          <FinanceCenteredLoader />
         ) : (
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
             <table className="min-w-full text-sm">
@@ -181,9 +248,10 @@ export default function BranchStockPage() {
                       {r.reorderLevel} {r.unit}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1"
                         onClick={() => {
                           setDialog(r);
                           setType("PURCHASE");
@@ -191,7 +259,7 @@ export default function BranchStockPage() {
                       >
                         <PackagePlus className="h-3.5 w-3.5" />
                         Adjust
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -207,49 +275,39 @@ export default function BranchStockPage() {
           </div>
         )}
 
-        {dialog && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-            <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl space-y-3">
-              <p className="font-semibold text-gray-900">Adjust — {dialog.name}</p>
-              <select
-                className="w-full rounded-lg border px-3 py-2 text-sm"
-                value={type}
-                onChange={(e) => setType(e.target.value as StockMovementType)}
-              >
-                <option value="PURCHASE">Purchase / goods in</option>
-                <option value="USAGE">Usage</option>
-                <option value="WASTAGE">Wastage</option>
-                <option value="ADJUSTMENT">Adjustment (+/-)</option>
-              </select>
-              <input
-                type="number"
-                className="w-full rounded-lg border px-3 py-2 text-sm"
-                placeholder={`Quantity (${dialog.unit})`}
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-              />
-              <input
-                className="w-full rounded-lg border px-3 py-2 text-sm"
-                placeholder="Notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" className="rounded-lg border px-3 py-1.5 text-sm" onClick={() => setDialog(null)}>
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white"
-                  onClick={submit}
-                >
-                  {saving ? "Saving…" : "Save"}
-                </button>
-              </div>
+        <Dialog open={!!dialog} onOpenChange={(open) => !open && setDialog(null)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Adjust stock — {dialog?.name}</DialogTitle>
+            </DialogHeader>
+            <Select value={type} onValueChange={(v) => setType(v as StockMovementType)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PURCHASE">Purchase / goods in</SelectItem>
+                <SelectItem value="USAGE">Usage</SelectItem>
+                <SelectItem value="WASTAGE">Wastage</SelectItem>
+                <SelectItem value="ADJUSTMENT">Adjustment (+/-)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              type="number"
+              placeholder={`Quantity (${dialog?.unit ?? ""})`}
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+            />
+            <Input placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setDialog(null)}>
+                Cancel
+              </Button>
+              <Button disabled={saving} onClick={submit}>
+                {saving ? "Saving…" : "Save"}
+              </Button>
             </div>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

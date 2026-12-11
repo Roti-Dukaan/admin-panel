@@ -5,18 +5,24 @@ import { usePathname } from "next/navigation"
 import { Sidebar } from "@/components/sidebar/Sidebar"
 import { cn } from "@/lib/utils"
 
-const SIDEBAR_ROUTES = [
+export const SIDEBAR_ROUTES = [
   "/dashboard", "/orders", "/kitchen", "/kitchen-production", "/deliveries", "/menu",
   "/customers", "/subscription-plans", "/subscriptions",
   "/subscription-operations", "/delivery-slots", "/reports", "/settings", "/admin",
-  "/audit-logs", "/branches", "/cities", "/areas", "/branch/dashboard", "/branch/orders",
+  "/audit-logs", "/branches", "/states", "/cities", "/areas", "/branch/dashboard", "/branch/orders",
   "/branch/kitchen", "/branch/subscription-dispatch", "/branch/production", "/branch/menu",
-  "/branch/inventory", "/branch/stock", "/branch/finance", "/branch/delivery", "/branch/dispatch", "/branch/delivery-partners", "/branch/delivery-boys", "/branch/settings",
+  "/branch/inventory", "/branch/stock", "/branch/finance", "/branch/vendors", "/branch/payouts", "/branch/delivery", "/branch/dispatch", "/branch/delivery-partners", "/branch/delivery-boys", "/branch/settings",
   "/inventory",
   "/branch/customers", "/branch/team", "/branch/reports", "/branch/profile",
   "/branch-inventory", "/support", "/branch/support", "/dispatch", "/cms", "/cms/banners", "/mobile-app", "/contact-messages",
   "/coupons", "/referrals", "/finance",
 ]
+
+export function isSidebarRoute(pathname: string): boolean {
+  return SIDEBAR_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  )
+}
 
 interface SidebarContextValue {
   mobileOpen: boolean
@@ -41,7 +47,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
     setMobileOpen(false)
   }, [pathname])
 
-  const showSidebar = SIDEBAR_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"))
+  const showSidebar = isSidebarRoute(pathname)
 
   if (!showSidebar) {
     return <SidebarContext.Provider value={{ mobileOpen, setMobileOpen }}>{children}</SidebarContext.Provider>

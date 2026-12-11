@@ -19,6 +19,7 @@ import {
   Settings,
   FileClock,
   Building2,
+  Landmark,
   MapPin,
   Store,
   ToggleLeft,
@@ -32,6 +33,8 @@ import {
   Gift,
   Receipt,
   Boxes,
+  Wallet,
+  Handshake,
 } from "lucide-react"
 import { useSidebar } from "./hooks/useSidebar"
 import { SidebarGroup } from "./SidebarGroup"
@@ -91,6 +94,7 @@ const MAIN_ADMIN_NAV_GROUPS: NavGroup[] = [
     title: "Master Data",
     roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'],
     items: [
+      { label: "States", href: "/states", icon: Landmark, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
       { label: "Cities", href: "/cities", icon: Building2, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
       { label: "Areas", href: "/areas", icon: MapPin, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
       { label: "Branches", href: "/branches", icon: Store, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
@@ -114,7 +118,10 @@ const MAIN_ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Payments", href: "/admin/payments", icon: CreditCard, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
       { label: "Expenses", href: "/finance/expenses", icon: Receipt, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
+      { label: "Vendors", href: "/finance/vendors", icon: Handshake, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "P&L Report", href: "/finance/pl", icon: BarChart3, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
+      { label: "FOFO / FOCO", href: "/finance/franchise", icon: Store, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
+      { label: "Franchise payouts", href: "/finance/payouts", icon: Wallet, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "Stock catalog", href: "/inventory/items", icon: Boxes, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "Refunds", href: "/finance/refunds", icon: CreditCard, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "Coupons", href: "/coupons", icon: Ticket, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },

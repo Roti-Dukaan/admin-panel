@@ -21,6 +21,7 @@ export interface Expense {
   amount: number;
   expenseDate: string;
   vendorName?: string | null;
+  vendorId?: string | null;
   invoiceRef?: string | null;
   receiptUrl?: string | null;
   status: ExpenseStatus;
@@ -37,6 +38,76 @@ export interface ExpenseListData {
   limit: number;
   totalPages: number;
   summary: { totalAmount: number };
+}
+
+export type BranchPayoutStatus = 'PENDING' | 'PAID' | 'CANCELLED';
+
+export interface BranchPayout {
+  id: string;
+  branchId: string;
+  periodStart: string;
+  periodEnd: string;
+  revenue: number;
+  branchExpenses: number;
+  deductions: number;
+  netAmount: number;
+  status: BranchPayoutStatus;
+  notes?: string | null;
+  paymentRef?: string | null;
+  paidAt?: string | null;
+  branch?: {
+    id: string;
+    name: string;
+    code: string;
+    ownershipModel: string;
+    franchiseOwnerName?: string | null;
+    franchiseOwnerEmail?: string | null;
+  };
+}
+
+export interface BranchPayoutListData {
+  items: BranchPayout[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface BranchPayoutAnalytics {
+  branch: {
+    id: string;
+    name: string;
+    code: string;
+    ownershipModel: string;
+    franchiseOwnerName?: string | null;
+    franchiseOwnerPhone?: string | null;
+    franchiseOwnerEmail?: string | null;
+  };
+  franchisePayoutsEnabled: boolean;
+  currentPeriod: (FinancePlReport & FranchisePayoutBreakdown & { estimatedNet?: number }) | null;
+  payouts: {
+    pendingTotal: number;
+    paidTotalYtd: number;
+    recent: BranchPayout[];
+  };
+}
+
+export interface FranchisePayoutBreakdown {
+  from: string;
+  to: string;
+  branchId: string;
+  model: string;
+  revenue: number;
+  branchExpenses: number;
+  royaltyAmount: number;
+  technologyFeeAmount: number;
+  marketingAmount: number;
+  marketingAmountInfo?: string;
+  totalDeductions: number;
+  splittableNet: number;
+  partnerShareAmount: number;
+  companyShareAmount: number;
+  partnerPayout: number;
+  orderCount: number;
 }
 
 export interface FinancePlReport {
@@ -81,6 +152,24 @@ export const financeExpenseApi = {
       apiClient.patch<ApiResponse<unknown>>(`/admin/finance/stock-transfers/${id}/cancel`),
     createTransfer: (body: Record<string, unknown>) =>
       apiClient.post<ApiResponse<unknown>>('/admin/finance/stock-transfers', body),
+    previewPayout: (params: { from: string; to: string; branchId: string }) =>
+      apiClient.get<ApiResponse<FranchisePayoutBreakdown>>(
+        '/admin/finance/payouts/preview',
+        { params },
+      ),
+    listPayouts: (params?: Record<string, string | number | undefined>) =>
+      apiClient.get<ApiResponse<BranchPayoutListData>>('/admin/finance/payouts', { params }),
+    createPayout: (body: {
+      branchId: string;
+      periodStart: string;
+      periodEnd: string;
+      deductions?: number;
+      notes?: string;
+    }) => apiClient.post<ApiResponse<BranchPayout>>('/admin/finance/payouts', body),
+    markPayoutPaid: (id: string, body?: { paymentRef?: string }) =>
+      apiClient.patch<ApiResponse<BranchPayout>>(`/admin/finance/payouts/${id}/paid`, body),
+    cancelPayout: (id: string) =>
+      apiClient.patch<ApiResponse<BranchPayout>>(`/admin/finance/payouts/${id}/cancel`),
   },
   branch: {
     categories: () =>
@@ -102,6 +191,12 @@ export const financeExpenseApi = {
     },
     profitAndLoss: (params: { from: string; to: string }) =>
       apiClient.get<ApiResponse<FinancePlReport>>('/admin/branch/finance/expenses/pl', {
+        params,
+      }),
+    payoutAnalytics: () =>
+      apiClient.get<ApiResponse<BranchPayoutAnalytics>>('/admin/branch/finance/payouts/analytics'),
+    listPayouts: (params?: Record<string, string | number | undefined>) =>
+      apiClient.get<ApiResponse<BranchPayoutListData>>('/admin/branch/finance/payouts', {
         params,
       }),
   },

@@ -5,6 +5,19 @@ import { Header } from "@/components/layout/header";
 import { branchStockApi, type InventoryItem } from "@/lib/api/branch-stock.api";
 import { financeExpenseApi } from "@/lib/api/finance-expense.api";
 import { Loader2, Plus } from "lucide-react";
+import {
+  FinanceCenteredLoader,
+  FinanceEmptyRow,
+  FinanceFieldLabel,
+  FinanceFormDialog,
+  FinanceSectionCard,
+  FinanceTableBody,
+  FinanceTableHead,
+  FinanceTableTh,
+} from "@/features/finance/components/finance-ui";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 export default function InventoryItemsPage() {
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -73,59 +86,65 @@ export default function InventoryItemsPage() {
         title="Stock catalog"
         subtitle="Master list of ingredients & supplies used across branches"
         actions={
-          <button
-            type="button"
-            onClick={() => setFormOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white"
-          >
+          <Button onClick={() => setFormOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
             Add item
-          </button>
+          </Button>
         }
       />
-      <div className="p-6 space-y-4">
-        {formOpen && (
-          <div className="rounded-xl border bg-white p-4 grid gap-3 sm:grid-cols-4">
-            <input
-              className="rounded-lg border px-3 py-2 text-sm"
-              placeholder="SKU"
+      <FinanceFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        title="Add catalog item"
+        description="Master SKU used for branch stock and inter-branch transfers"
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={saving || !form.sku || !form.name} onClick={create}>
+              {saving ? "Saving…" : "Save item"}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>SKU</FinanceFieldLabel>
+            <Input
+              placeholder="e.g. RM-FLOUR-01"
               value={form.sku}
               onChange={(e) => setForm({ ...form, sku: e.target.value })}
             />
-            <input
-              className="rounded-lg border px-3 py-2 text-sm sm:col-span-2"
-              placeholder="Name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-            <input
-              className="rounded-lg border px-3 py-2 text-sm"
-              placeholder="Unit"
+          </div>
+          <div className="space-y-1.5">
+            <FinanceFieldLabel>Unit</FinanceFieldLabel>
+            <Input
+              placeholder="kg, L, pcs"
               value={form.unit}
               onChange={(e) => setForm({ ...form, unit: e.target.value })}
             />
-            <input
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <FinanceFieldLabel>Name</FinanceFieldLabel>
+            <Input
+              placeholder="Display name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <FinanceFieldLabel>Reorder level</FinanceFieldLabel>
+            <Input
               type="number"
-              className="rounded-lg border px-3 py-2 text-sm"
-              placeholder="Reorder level"
+              min={0}
               value={form.reorderLevel}
               onChange={(e) => setForm({ ...form, reorderLevel: e.target.value })}
             />
-            <div className="sm:col-span-3 flex justify-end gap-2">
-              <button type="button" className="rounded-lg border px-3 py-1.5 text-sm" onClick={() => setFormOpen(false)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white"
-                onClick={create}
-              >
-                Save
-              </button>
-            </div>
           </div>
-        )}
+        </div>
+      </FinanceFormDialog>
+      <div className="p-6 space-y-4">
         {loading ? (
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" />
         ) : (
@@ -153,75 +172,76 @@ export default function InventoryItemsPage() {
           </div>
         )}
 
-        <div className="rounded-xl border bg-white overflow-hidden">
-          <div className="border-b px-4 py-3">
-            <h2 className="text-sm font-semibold text-gray-900">Inter-branch stock transfers</h2>
-            <p className="text-xs text-gray-500">Complete or cancel requests from branch managers.</p>
-          </div>
+        <FinanceSectionCard
+          title="Inter-branch stock transfers"
+          description="Complete or cancel requests from branch managers"
+        >
           {transfersLoading ? (
-            <Loader2 className="mx-auto my-6 h-6 w-6 animate-spin text-gray-400" />
+            <FinanceCenteredLoader />
           ) : (
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-[11px] font-bold uppercase text-gray-400">
-                <tr>
-                  <th className="px-4 py-3 text-left">Item</th>
-                  <th className="px-4 py-3 text-left">From → To</th>
-                  <th className="px-4 py-3 text-left">Qty</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-left">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {transfers.map((t) => (
-                  <tr key={t.id}>
-                    <td className="px-4 py-3">
-                      {t.inventoryItem?.name}{" "}
-                      <span className="text-xs text-gray-400">{t.inventoryItem?.sku}</span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {t.fromBranch?.name ?? "—"} → {t.toBranch?.name ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">{t.quantity}</td>
-                    <td className="px-4 py-3 font-medium">{t.status}</td>
-                    <td className="px-4 py-3 space-x-2">
-                      {t.status === "PENDING" && (
-                        <>
-                          <button
-                            type="button"
-                            className="text-xs font-semibold text-emerald-700"
-                            onClick={async () => {
-                              await financeExpenseApi.hq.completeTransfer(t.id);
-                              loadTransfers();
-                            }}
-                          >
-                            Complete
-                          </button>
-                          <button
-                            type="button"
-                            className="text-xs font-semibold text-red-600"
-                            onClick={async () => {
-                              await financeExpenseApi.hq.cancelTransfer(t.id);
-                              loadTransfers();
-                            }}
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {!transfers.length && (
+            <div className="overflow-hidden rounded-lg border border-gray-100">
+              <table className="min-w-full text-sm">
+                <FinanceTableHead>
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
-                      No transfer requests.
-                    </td>
+                    <FinanceTableTh>Item</FinanceTableTh>
+                    <FinanceTableTh>From → To</FinanceTableTh>
+                    <FinanceTableTh>Qty</FinanceTableTh>
+                    <FinanceTableTh>Status</FinanceTableTh>
+                    <FinanceTableTh>Actions</FinanceTableTh>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </FinanceTableHead>
+                <FinanceTableBody>
+                  {transfers.map((t) => (
+                    <tr key={t.id} className="hover:bg-gray-50/80">
+                      <td className="px-4 py-3">
+                        {t.inventoryItem?.name}{" "}
+                        <span className="text-xs text-gray-400">{t.inventoryItem?.sku}</span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-600">
+                        {t.fromBranch?.name ?? "—"} → {t.toBranch?.name ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">{t.quantity}</td>
+                      <td className="px-4 py-3">
+                        <Badge variant="outline">{t.status}</Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        {t.status === "PENDING" && (
+                          <div className="flex gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-emerald-700"
+                              onClick={async () => {
+                                await financeExpenseApi.hq.completeTransfer(t.id);
+                                loadTransfers();
+                              }}
+                            >
+                              Complete
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-red-600"
+                              onClick={async () => {
+                                await financeExpenseApi.hq.cancelTransfer(t.id);
+                                loadTransfers();
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {!transfers.length && (
+                    <FinanceEmptyRow colSpan={5} message="No transfer requests." />
+                  )}
+                </FinanceTableBody>
+              </table>
+            </div>
           )}
-        </div>
+        </FinanceSectionCard>
       </div>
     </div>
   );
