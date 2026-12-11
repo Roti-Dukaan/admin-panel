@@ -25,6 +25,7 @@ export const SUPER_ADMIN_ROUTE_PREFIXES = [
   '/mobile-app',
   '/referrals',
   '/finance',
+  '/inventory',
 ] as const
 
 export function isSuperAdminRoute(pathname: string): boolean {

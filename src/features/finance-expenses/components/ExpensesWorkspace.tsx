@@ -1,0 +1,261 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Loader2, Plus } from "lucide-react";
+import {
+  financeExpenseApi,
+  type Expense,
+  type ExpenseCategory,
+  type ExpenseScope,
+  type ExpenseStatus,
+} from "@/lib/api/finance-expense.api";
+import { formatRupee } from "@/features/menu/utils/menu-pricing";
+
+type Mode = "hq" | "branch";
+
+const STATUS_COLORS: Record<ExpenseStatus, string> = {
+  DRAFT: "bg-gray-100 text-gray-700",
+  SUBMITTED: "bg-amber-50 text-amber-800",
+  APPROVED: "bg-emerald-50 text-emerald-700",
+  REJECTED: "bg-red-50 text-red-700",
+  PAID: "bg-blue-50 text-blue-700",
+};
+
+export function ExpensesWorkspace({ mode }: { mode: Mode }) {
+  const [items, setItems] = useState<Expense[]>([]);
+  const [categories, setCategories] = useState<ExpenseCategory[]>([]);
+  const [summary, setSummary] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState({
+    title: "",
+    categoryId: "",
+    amount: "",
+    expenseDate: new Date().toISOString().slice(0, 10),
+    vendorName: "",
+    description: "",
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [catRes, listRes] = await Promise.all([
+        mode === "hq"
+          ? financeExpenseApi.hq.categories()
+          : financeExpenseApi.branch.categories(),
+        mode === "hq"
+          ? financeExpenseApi.hq.list({ limit: 50 })
+          : financeExpenseApi.branch.list({ limit: 50 }),
+      ]);
+      setCategories(catRes.data.data);
+      setItems(listRes.data.data.items);
+      setSummary(listRes.data.data.summary.totalAmount);
+    } finally {
+      setLoading(false);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleCreate = async () => {
+    if (!form.title || !form.categoryId || !form.amount) return;
+    setSaving(true);
+    try {
+      const body = {
+        scope: (mode === "hq" ? "COMPANY" : "BRANCH") as ExpenseScope,
+        categoryId: form.categoryId,
+        title: form.title,
+        amount: Number(form.amount),
+        expenseDate: form.expenseDate,
+        vendorName: form.vendorName || undefined,
+        description: form.description || undefined,
+        status: mode === "hq" ? "DRAFT" : undefined,
+      };
+      if (mode === "hq") await financeExpenseApi.hq.create(body);
+      else await financeExpenseApi.branch.create(body);
+      setFormOpen(false);
+      setForm({
+        title: "",
+        categoryId: "",
+        amount: "",
+        expenseDate: new Date().toISOString().slice(0, 10),
+        vendorName: "",
+        description: "",
+      });
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setStatus = async (id: string, status: ExpenseStatus) => {
+    await financeExpenseApi.hq.updateStatus(id, { status });
+    await load();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Period total</p>
+          <p className="text-2xl font-bold text-gray-900">{formatRupee(summary)}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFormOpen(true)}
+          className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        >
+          <Plus className="h-4 w-4" />
+          New expense
+        </button>
+      </div>
+
+      {formOpen && (
+        <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+          <p className="text-sm font-semibold text-gray-900">Record expense</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
+              placeholder="Title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+            <select
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
+              value={form.categoryId}
+              onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+            >
+              <option value="">Category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
+              placeholder="Amount"
+              value={form.amount}
+              onChange={(e) => setForm({ ...form, amount: e.target.value })}
+            />
+            <input
+              type="date"
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
+              value={form.expenseDate}
+              onChange={(e) => setForm({ ...form, expenseDate: e.target.value })}
+            />
+            <input
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm sm:col-span-2"
+              placeholder="Vendor (optional)"
+              value={form.vendorName}
+              onChange={(e) => setForm({ ...form, vendorName: e.target.value })}
+            />
+          </div>
+          <div className="flex gap-2 justify-end">
+            <button
+              type="button"
+              className="rounded-lg border px-3 py-1.5 text-sm"
+              onClick={() => setFormOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+              onClick={handleCreate}
+            >
+              {saving ? "Saving…" : "Save"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <table className="min-w-full text-sm">
+            <thead className="bg-gray-50 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400">
+              <tr>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Title</th>
+                {mode === "hq" && <th className="px-4 py-3">Branch</th>}
+                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Amount</th>
+                <th className="px-4 py-3">Status</th>
+                {mode === "hq" && <th className="px-4 py-3">Actions</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {items.map((e) => (
+                <tr key={e.id}>
+                  <td className="px-4 py-3 text-gray-600">
+                    {new Date(e.expenseDate).toLocaleDateString("en-IN")}
+                  </td>
+                  <td className="px-4 py-3 font-medium text-gray-900">{e.title}</td>
+                  {mode === "hq" && (
+                    <td className="px-4 py-3 text-gray-600">
+                      {e.branch ? `${e.branch.name}` : "Company"}
+                    </td>
+                  )}
+                  <td className="px-4 py-3 text-gray-600">{e.category.name}</td>
+                  <td className="px-4 py-3 font-semibold">{formatRupee(e.amount)}</td>
+                  <td className="px-4 py-3">
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[e.status]}`}>
+                      {e.status}
+                    </span>
+                  </td>
+                  {mode === "hq" && (
+                    <td className="px-4 py-3 space-x-1">
+                      {e.status === "SUBMITTED" && (
+                        <>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-emerald-700"
+                            onClick={() => setStatus(e.id, "APPROVED")}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-red-600"
+                            onClick={() => setStatus(e.id, "REJECTED")}
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                      {e.status === "APPROVED" && (
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-blue-700"
+                          onClick={() => setStatus(e.id, "PAID")}
+                        >
+                          Mark paid
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {!items.length && (
+                <tr>
+                  <td colSpan={mode === "hq" ? 7 : 5} className="px-4 py-10 text-center text-gray-500">
+                    No expenses yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

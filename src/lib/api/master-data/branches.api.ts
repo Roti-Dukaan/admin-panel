@@ -1,6 +1,7 @@
 import { apiClient } from '../http';
 
 export type BranchStatus = 'OPEN' | 'BUSY' | 'CLOSED' | 'MAINTENANCE';
+export type BranchOwnershipModel = 'COCO' | 'FOFO' | 'FOCO';
 
 export interface LatLngPoint {
   lat: number;
@@ -31,6 +32,7 @@ export interface Branch {
   allowScheduledOrders: boolean;
   allowSubscriptions: boolean;
   allowStorePickup?: boolean;
+  ownershipModel?: BranchOwnershipModel;
   createdAt: string;
   updatedAt: string;
   city?: { id: string; name: string; code: string };
@@ -77,6 +79,7 @@ export interface CreateBranchDTO {
   deliveryPolygon?: LatLngPoint[];
   status?: BranchStatus;
   isActive?: boolean;
+  ownershipModel?: BranchOwnershipModel;
 }
 
 export interface CreateBranchResponse {
@@ -106,6 +109,7 @@ export interface UpdateBranchDTO {
   deliveryPolygon?: LatLngPoint[];
   status?: BranchStatus;
   isActive?: boolean;
+  ownershipModel?: BranchOwnershipModel;
 }
 
 export interface UpdateBranchResponse {

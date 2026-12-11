@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { isSuperAdminRoute } from '@/lib/rbac/super-admin-routes'
-const BRANCH_PATHS = ['/branch/dashboard', '/branch/orders', '/branch/kitchen', '/branch/subscription-dispatch', '/branch/production', '/branch/menu', '/branch/inventory', '/branch/delivery', '/branch/dispatch', '/branch/delivery-partners', '/branch/delivery-boys', '/branch/customers', '/branch/team', '/branch/reports', '/branch/profile', '/branch/support', '/branch/settings']
+const BRANCH_PATHS = ['/branch/dashboard', '/branch/orders', '/branch/kitchen', '/branch/subscription-dispatch', '/branch/production', '/branch/menu', '/branch/inventory', '/branch/stock', '/branch/finance', '/branch/delivery', '/branch/dispatch', '/branch/delivery-partners', '/branch/delivery-boys', '/branch/customers', '/branch/team', '/branch/reports', '/branch/profile', '/branch/support', '/branch/settings']
 const DELIVERY_BOY_PATHS = ['/delivery']
 
 function getWorkspaceFromRole(role: string | null): 'SUPER_ADMIN' | 'BRANCH_MANAGER' | 'DELIVERY_BOY' | null {

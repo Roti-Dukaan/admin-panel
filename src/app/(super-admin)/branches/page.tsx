@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { branchesApi, type Branch, type CreateBranchDTO, type UpdateBranchDTO, type BranchStatus, type LatLngPoint } from "@/lib/api/master-data/branches.api"
+import { branchesApi, type Branch, type CreateBranchDTO, type UpdateBranchDTO, type BranchStatus, type BranchOwnershipModel, type LatLngPoint } from "@/lib/api/master-data/branches.api"
 import { citiesApi, type City } from "@/lib/api/master-data/cities.api"
 import { areasApi, type Area } from "@/lib/api/master-data/areas.api"
 import { Button } from "@/components/ui/button"
@@ -63,6 +63,7 @@ interface BranchFormData {
   deliveryPolygon: LatLngPoint[]
   status: BranchStatus
   isActive: boolean
+  ownershipModel: BranchOwnershipModel
 }
 
 const EMPTY_FORM: BranchFormData = {
@@ -71,6 +72,7 @@ const EMPTY_FORM: BranchFormData = {
   cityId: "", areaId: "", pincode: "",
   deliveryPolygon: [],
   status: "OPEN", isActive: true,
+  ownershipModel: "COCO",
 }
 
 export default function BranchesPage() {
@@ -165,6 +167,7 @@ export default function BranchesPage() {
       deliveryPolygon: parseDeliveryPolygon(branch.deliveryPolygon),
       status: branch.status,
       isActive: branch.isActive,
+      ownershipModel: branch.ownershipModel ?? "COCO",
     })
     setMapCoords(toMapCoords(branch.latitude, branch.longitude))
     if (branch.cityId) fetchAreas(branch.cityId)
@@ -301,6 +304,7 @@ export default function BranchesPage() {
         deliveryPolygon: form.deliveryPolygon,
         status: form.status,
         isActive: form.isActive,
+        ownershipModel: form.ownershipModel,
       }
 
       if (editingBranch) {
@@ -707,10 +711,28 @@ export default function BranchesPage() {
             </div>
 
             <div className="bg-white rounded-lg border border-gray-200 p-5">
-              <h3 className="text-base font-semibold text-gray-900 mb-4">Kitchen Status</h3>
-              <div className="flex items-center gap-6">
+              <h3 className="text-base font-semibold text-gray-900 mb-4">Business & status</h3>
+              <div className="flex flex-wrap items-end gap-6">
+                <div className="w-56">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Ownership model</label>
+                  <Select
+                    value={form.ownershipModel}
+                    onValueChange={(value: BranchOwnershipModel) =>
+                      setForm({ ...form, ownershipModel: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="COCO">COCO — company owned & operated</SelectItem>
+                      <SelectItem value="FOFO">FOFO — franchise owned & operated</SelectItem>
+                      <SelectItem value="FOCO">FOCO — franchise owned, company operated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="w-48">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Kitchen status</label>
                   <Select
                     value={form.status}
                     onValueChange={(value: BranchStatus) => setForm({ ...form, status: value })}
