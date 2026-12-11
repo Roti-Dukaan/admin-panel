@@ -54,4 +54,19 @@ export const branchStockApi = {
       '/admin/branch/inventory/stock/movements',
       { params },
     ),
+  lowStockAlerts: () =>
+    apiClient.get<ApiResponse<unknown[]>>('/admin/branch/inventory/stock/alerts/low-stock'),
+  acknowledgeAlert: (id: string) =>
+    apiClient.patch<ApiResponse<unknown>>(
+      `/admin/branch/inventory/stock/alerts/low-stock/${id}/acknowledge`,
+    ),
+  listTransfers: () =>
+    apiClient.get<ApiResponse<unknown[]>>('/admin/branch/inventory/stock/transfers'),
+  createTransfer: (body: {
+    toBranchId: string;
+    inventoryItemId: string;
+    quantity: number;
+    notes?: string;
+    fromBranchId?: string;
+  }) => apiClient.post<ApiResponse<unknown>>('/admin/branch/inventory/stock/transfers', body),
 };

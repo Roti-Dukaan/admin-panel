@@ -10,6 +10,7 @@ import {
   type ExpenseStatus,
 } from "@/lib/api/finance-expense.api";
 import { formatRupee } from "@/features/menu/utils/menu-pricing";
+import { BRANCH_OWNERSHIP, type BranchOwnershipModel } from "@/lib/constants/branch-ownership";
 
 type Mode = "hq" | "branch";
 
@@ -96,6 +97,12 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
     await load();
   };
 
+  const uploadReceipt = async (id: string, file: File) => {
+    if (mode === "hq") await financeExpenseApi.hq.uploadReceipt(id, file);
+    else await financeExpenseApi.branch.uploadReceipt(id, file);
+    await load();
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -175,6 +182,13 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
         </div>
       )}
 
+      {mode === "hq" && (
+        <p className="text-xs text-gray-500 rounded-lg border border-gray-100 bg-white px-3 py-2">
+          <strong>FOFO</strong> ({BRANCH_OWNERSHIP.FOFO.fullName}): only Owner / Super Admin can approve or mark paid.
+          COCO & FOCO: Finance / Admin can approve.
+        </p>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
@@ -190,6 +204,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Receipt</th>
                 {mode === "hq" && <th className="px-4 py-3">Actions</th>}
               </tr>
             </thead>
@@ -202,7 +217,24 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                   <td className="px-4 py-3 font-medium text-gray-900">{e.title}</td>
                   {mode === "hq" && (
                     <td className="px-4 py-3 text-gray-600">
-                      {e.branch ? `${e.branch.name}` : "Company"}
+                      {e.branch ? (
+                        <div>
+                          <span>{e.branch.name}</span>
+                          {e.branch.ownershipModel && (
+                            <span
+                              className="ml-1 text-[10px] font-bold uppercase text-gray-400"
+                              title={
+                                BRANCH_OWNERSHIP[e.branch.ownershipModel as BranchOwnershipModel]
+                                  ?.fullName
+                              }
+                            >
+                              {e.branch.ownershipModel}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        "Company"
+                      )}
                     </td>
                   )}
                   <td className="px-4 py-3 text-gray-600">{e.category.name}</td>
@@ -211,6 +243,31 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[e.status]}`}>
                       {e.status}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {e.receiptUrl ? (
+                      <a
+                        href={e.receiptUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-semibold text-orange-600"
+                      >
+                        View
+                      </a>
+                    ) : (
+                      <label className="cursor-pointer text-xs font-semibold text-gray-600">
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="hidden"
+                          onChange={(ev) => {
+                            const f = ev.target.files?.[0];
+                            if (f) uploadReceipt(e.id, f);
+                          }}
+                        />
+                      </label>
+                    )}
                   </td>
                   {mode === "hq" && (
                     <td className="px-4 py-3 space-x-1">
@@ -247,7 +304,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
               ))}
               {!items.length && (
                 <tr>
-                  <td colSpan={mode === "hq" ? 7 : 5} className="px-4 py-10 text-center text-gray-500">
+                  <td colSpan={mode === "hq" ? 8 : 6} className="px-4 py-10 text-center text-gray-500">
                     No expenses yet.
                   </td>
                 </tr>

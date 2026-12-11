@@ -114,6 +114,7 @@ const MAIN_ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Payments", href: "/admin/payments", icon: CreditCard, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
       { label: "Expenses", href: "/finance/expenses", icon: Receipt, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
+      { label: "P&L Report", href: "/finance/pl", icon: BarChart3, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "Stock catalog", href: "/inventory/items", icon: Boxes, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "Refunds", href: "/finance/refunds", icon: CreditCard, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'FINANCE'] },
       { label: "Coupons", href: "/coupons", icon: Ticket, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },

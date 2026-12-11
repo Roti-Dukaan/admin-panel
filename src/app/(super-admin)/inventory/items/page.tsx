@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/layout/header";
 import { branchStockApi, type InventoryItem } from "@/lib/api/branch-stock.api";
+import { financeExpenseApi } from "@/lib/api/finance-expense.api";
 import { Loader2, Plus } from "lucide-react";
 
 export default function InventoryItemsPage() {
@@ -11,6 +12,17 @@ export default function InventoryItemsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState({ sku: "", name: "", unit: "kg", reorderLevel: "0" });
   const [saving, setSaving] = useState(false);
+  const [transfers, setTransfers] = useState<
+    {
+      id: string;
+      status: string;
+      quantity: number;
+      fromBranch?: { name: string };
+      toBranch?: { name: string };
+      inventoryItem?: { name: string; sku: string };
+    }[]
+  >([]);
+  const [transfersLoading, setTransfersLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -22,9 +34,20 @@ export default function InventoryItemsPage() {
     }
   }, []);
 
+  const loadTransfers = useCallback(async () => {
+    setTransfersLoading(true);
+    try {
+      const res = await financeExpenseApi.hq.listTransfers();
+      setTransfers(res.data.data as typeof transfers);
+    } finally {
+      setTransfersLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     load();
-  }, [load]);
+    loadTransfers();
+  }, [load, loadTransfers]);
 
   const create = async () => {
     if (!form.sku || !form.name) return;
@@ -129,6 +152,76 @@ export default function InventoryItemsPage() {
             </table>
           </div>
         )}
+
+        <div className="rounded-xl border bg-white overflow-hidden">
+          <div className="border-b px-4 py-3">
+            <h2 className="text-sm font-semibold text-gray-900">Inter-branch stock transfers</h2>
+            <p className="text-xs text-gray-500">Complete or cancel requests from branch managers.</p>
+          </div>
+          {transfersLoading ? (
+            <Loader2 className="mx-auto my-6 h-6 w-6 animate-spin text-gray-400" />
+          ) : (
+            <table className="min-w-full text-sm">
+              <thead className="bg-gray-50 text-[11px] font-bold uppercase text-gray-400">
+                <tr>
+                  <th className="px-4 py-3 text-left">Item</th>
+                  <th className="px-4 py-3 text-left">From → To</th>
+                  <th className="px-4 py-3 text-left">Qty</th>
+                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-left">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {transfers.map((t) => (
+                  <tr key={t.id}>
+                    <td className="px-4 py-3">
+                      {t.inventoryItem?.name}{" "}
+                      <span className="text-xs text-gray-400">{t.inventoryItem?.sku}</span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {t.fromBranch?.name ?? "—"} → {t.toBranch?.name ?? "—"}
+                    </td>
+                    <td className="px-4 py-3">{t.quantity}</td>
+                    <td className="px-4 py-3 font-medium">{t.status}</td>
+                    <td className="px-4 py-3 space-x-2">
+                      {t.status === "PENDING" && (
+                        <>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-emerald-700"
+                            onClick={async () => {
+                              await financeExpenseApi.hq.completeTransfer(t.id);
+                              loadTransfers();
+                            }}
+                          >
+                            Complete
+                          </button>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-red-600"
+                            onClick={async () => {
+                              await financeExpenseApi.hq.cancelTransfer(t.id);
+                              loadTransfers();
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {!transfers.length && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                      No transfer requests.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
     </div>
   );

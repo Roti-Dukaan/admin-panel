@@ -13,12 +13,27 @@ export default function BranchStockPage() {
   const [type, setType] = useState<StockMovementType>("PURCHASE");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [alerts, setAlerts] = useState<
+    { id: string; inventoryItem: { name: string; sku: string }; quantityOnHand: number; reorderLevel: number }[]
+  >([]);
+  const [transfers, setTransfers] = useState<
+    { id: string; status: string; quantity: number; toBranch?: { name: string }; inventoryItem?: { name: string } }[]
+  >([]);
+  const [transferTo, setTransferTo] = useState("");
+  const [transferItem, setTransferItem] = useState("");
+  const [transferQty, setTransferQty] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await branchStockApi.branchStock();
-      setRows(res.data.data);
+      const [stock, alertRes, transferRes] = await Promise.all([
+        branchStockApi.branchStock(),
+        branchStockApi.lowStockAlerts(),
+        branchStockApi.listTransfers(),
+      ]);
+      setRows(stock.data.data);
+      setAlerts(alertRes.data.data as typeof alerts);
+      setTransfers(transferRes.data.data as typeof transfers);
     } finally {
       setLoading(false);
     }
@@ -54,6 +69,85 @@ export default function BranchStockPage() {
         subtitle="Record raw material and supply quantities — separate from menu availability"
       />
       <div className="p-6 space-y-4">
+        {alerts.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+            <p className="text-sm font-semibold text-amber-900">Low stock alerts</p>
+            {alerts.map((a) => (
+              <div key={a.id} className="flex items-center justify-between text-sm text-amber-800">
+                <span>
+                  {a.inventoryItem.name} ({a.inventoryItem.sku}) — {a.quantityOnHand} on hand (reorder{" "}
+                  {a.reorderLevel})
+                </span>
+                <button
+                  type="button"
+                  className="text-xs font-semibold underline"
+                  onClick={async () => {
+                    await branchStockApi.acknowledgeAlert(a.id);
+                    load();
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="rounded-xl border bg-white p-4 space-y-2">
+          <p className="text-sm font-semibold text-gray-900">Request inter-branch transfer</p>
+          <p className="text-xs text-gray-500">HQ completes pending transfers from Finance → stock transfers.</p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              className="rounded-lg border px-3 py-2 text-sm"
+              placeholder="Destination branch UUID"
+              value={transferTo}
+              onChange={(e) => setTransferTo(e.target.value)}
+            />
+            <select
+              className="rounded-lg border px-3 py-2 text-sm"
+              value={transferItem}
+              onChange={(e) => setTransferItem(e.target.value)}
+            >
+              <option value="">Item</option>
+              {rows.map((r) => (
+                <option key={r.inventoryItemId} value={r.inventoryItemId}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              className="w-24 rounded-lg border px-3 py-2 text-sm"
+              placeholder="Qty"
+              value={transferQty}
+              onChange={(e) => setTransferQty(e.target.value)}
+            />
+            <button
+              type="button"
+              className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white"
+              onClick={async () => {
+                if (!transferTo || !transferItem || !transferQty) return;
+                await branchStockApi.createTransfer({
+                  toBranchId: transferTo,
+                  inventoryItemId: transferItem,
+                  quantity: Number(transferQty),
+                });
+                setTransferTo("");
+                setTransferItem("");
+                setTransferQty("");
+                load();
+              }}
+            >
+              Request
+            </button>
+          </div>
+          {transfers.filter((t) => t.status === "PENDING").length > 0 && (
+            <p className="text-xs text-gray-600">
+              Pending: {transfers.filter((t) => t.status === "PENDING").length} transfer(s)
+            </p>
+          )}
+        </div>
+
         {loading ? (
           <div className="flex justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-gray-400" />

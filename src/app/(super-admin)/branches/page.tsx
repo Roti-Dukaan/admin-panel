@@ -725,9 +725,9 @@ export default function BranchesPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="COCO">COCO — company owned & operated</SelectItem>
-                      <SelectItem value="FOFO">FOFO — franchise owned & operated</SelectItem>
-                      <SelectItem value="FOCO">FOCO — franchise owned, company operated</SelectItem>
+                      <SelectItem value="COCO">COCO — Company Owned, Company Operated</SelectItem>
+                      <SelectItem value="FOFO">FOFO — Franchise Owned, Franchise Operated</SelectItem>
+                      <SelectItem value="FOCO">FOCO — Franchise Owned, Company Operated</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

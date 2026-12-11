@@ -39,6 +39,19 @@ export interface ExpenseListData {
   summary: { totalAmount: number };
 }
 
+export interface FinancePlReport {
+  from: string;
+  to: string;
+  branchId: string | null;
+  revenue: number;
+  branchExpenses: number;
+  companyExpenses: number;
+  totalExpenses: number;
+  grossProfit: number;
+  orderCount: number;
+  currency: string;
+}
+
 export const financeExpenseApi = {
   hq: {
     categories: (scope?: ExpenseScope) =>
@@ -51,6 +64,23 @@ export const financeExpenseApi = {
       apiClient.post<ApiResponse<Expense>>('/admin/finance/expenses', body),
     updateStatus: (id: string, body: { status: ExpenseStatus; notes?: string }) =>
       apiClient.patch<ApiResponse<Expense>>(`/admin/finance/expenses/${id}/status`, body),
+    uploadReceipt: (id: string, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return apiClient.post<ApiResponse<Expense>>(`/admin/finance/expenses/${id}/receipt`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    },
+    profitAndLoss: (params: { from: string; to: string; branchId?: string }) =>
+      apiClient.get<ApiResponse<FinancePlReport>>('/admin/finance/pl', { params }),
+    listTransfers: () =>
+      apiClient.get<ApiResponse<unknown[]>>('/admin/finance/stock-transfers'),
+    completeTransfer: (id: string) =>
+      apiClient.patch<ApiResponse<unknown>>(`/admin/finance/stock-transfers/${id}/complete`),
+    cancelTransfer: (id: string) =>
+      apiClient.patch<ApiResponse<unknown>>(`/admin/finance/stock-transfers/${id}/cancel`),
+    createTransfer: (body: Record<string, unknown>) =>
+      apiClient.post<ApiResponse<unknown>>('/admin/finance/stock-transfers', body),
   },
   branch: {
     categories: () =>
@@ -61,5 +91,18 @@ export const financeExpenseApi = {
       apiClient.post<ApiResponse<Expense>>('/admin/branch/finance/expenses', body),
     submit: (id: string) =>
       apiClient.patch<ApiResponse<Expense>>(`/admin/branch/finance/expenses/${id}/submit`),
+    uploadReceipt: (id: string, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return apiClient.post<ApiResponse<Expense>>(
+        `/admin/branch/finance/expenses/${id}/receipt`,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+    },
+    profitAndLoss: (params: { from: string; to: string }) =>
+      apiClient.get<ApiResponse<FinancePlReport>>('/admin/branch/finance/expenses/pl', {
+        params,
+      }),
   },
 };
