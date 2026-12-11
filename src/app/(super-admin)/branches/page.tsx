@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { branchesApi, type Branch, type CreateBranchDTO, type UpdateBranchDTO, type BranchStatus, type LatLngPoint } from "@/lib/api/master-data/branches.api"
+import { branchesApi, type Branch, type CreateBranchDTO, type UpdateBranchDTO, type BranchStatus, type BranchOwnershipModel, type LatLngPoint } from "@/lib/api/master-data/branches.api"
 import { citiesApi, type City } from "@/lib/api/master-data/cities.api"
 import { areasApi, type Area } from "@/lib/api/master-data/areas.api"
 import { Button } from "@/components/ui/button"
@@ -63,6 +63,10 @@ interface BranchFormData {
   deliveryPolygon: LatLngPoint[]
   status: BranchStatus
   isActive: boolean
+  ownershipModel: BranchOwnershipModel
+  franchiseOwnerName: string
+  franchiseOwnerPhone: string
+  franchiseOwnerEmail: string
 }
 
 const EMPTY_FORM: BranchFormData = {
@@ -71,6 +75,8 @@ const EMPTY_FORM: BranchFormData = {
   cityId: "", areaId: "", pincode: "",
   deliveryPolygon: [],
   status: "OPEN", isActive: true,
+  ownershipModel: "COCO",
+  franchiseOwnerName: "", franchiseOwnerPhone: "", franchiseOwnerEmail: "",
 }
 
 export default function BranchesPage() {
@@ -165,6 +171,10 @@ export default function BranchesPage() {
       deliveryPolygon: parseDeliveryPolygon(branch.deliveryPolygon),
       status: branch.status,
       isActive: branch.isActive,
+      ownershipModel: branch.ownershipModel ?? "COCO",
+      franchiseOwnerName: branch.franchiseOwnerName || "",
+      franchiseOwnerPhone: branch.franchiseOwnerPhone || "",
+      franchiseOwnerEmail: branch.franchiseOwnerEmail || "",
     })
     setMapCoords(toMapCoords(branch.latitude, branch.longitude))
     if (branch.cityId) fetchAreas(branch.cityId)
@@ -202,6 +212,28 @@ export default function BranchesPage() {
           }, 300)
         }
       }
+    }
+  }
+
+  const handleKitchenPinMoved = async (lat: number, lng: number) => {
+    try {
+      await loadGoogleMaps()
+      const place = await reverseGeocode(lat, lng)
+      handlePlaceSelected({
+        latitude: lat,
+        longitude: lng,
+        formattedAddress: place.formattedAddress,
+        placeId: place.placeId,
+        city: place.city,
+        area: place.area,
+      })
+    } catch {
+      setMapCoords(toMapCoords(lat, lng))
+      setForm((prev) => ({
+        ...prev,
+        placeId: "",
+        formattedAddress: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+      }))
     }
   }
 
@@ -271,6 +303,18 @@ export default function BranchesPage() {
       return
     }
 
+    const franchiseModel = form.ownershipModel === "FOFO" || form.ownershipModel === "FOCO"
+    if (franchiseModel) {
+      if (
+        !form.franchiseOwnerName.trim() ||
+        !form.franchiseOwnerPhone.trim() ||
+        !form.franchiseOwnerEmail.trim()
+      ) {
+        toast.error("Franchise owner name, phone, and email are required for FOFO / FOCO")
+        return
+      }
+    }
+
     setSaving(true)
     try {
       const allBranchesResponse = await branchesApi.list({ isActive: true, limit: 200 })
@@ -301,6 +345,14 @@ export default function BranchesPage() {
         deliveryPolygon: form.deliveryPolygon,
         status: form.status,
         isActive: form.isActive,
+        ownershipModel: form.ownershipModel,
+        ...(franchiseModel
+          ? {
+              franchiseOwnerName: form.franchiseOwnerName.trim(),
+              franchiseOwnerPhone: form.franchiseOwnerPhone.trim(),
+              franchiseOwnerEmail: normalizeEmail(form.franchiseOwnerEmail),
+            }
+          : {}),
       }
 
       if (editingBranch) {
@@ -645,6 +697,7 @@ export default function BranchesPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
                     <Select
+                      modal={false}
                       value={form.cityId}
                       onValueChange={(value) => setForm({ ...form, cityId: value, areaId: "" })}
                     >
@@ -661,6 +714,7 @@ export default function BranchesPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Area</label>
                     <Select
+                      modal={false}
                       value={form.areaId}
                       onValueChange={(value) => setForm({ ...form, areaId: value })}
                       disabled={!form.cityId}
@@ -693,25 +747,48 @@ export default function BranchesPage() {
 
             <div className="bg-white rounded-lg border border-gray-200 p-5">
               <h3 className="text-base font-semibold text-gray-900 mb-4">Coverage Map</h3>
-              {!hasBranchLocation && (
-                <p className="mb-3 text-xs text-gray-500">
-                  Search an address or use current location to pin the kitchen. Map starts at Hyderabad until a location is selected.
-                </p>
-              )}
+              <p className="mb-3 text-xs text-gray-500">
+                {hasBranchLocation
+                  ? "Drag the kitchen pin to adjust the exact location. Draw the delivery polygon around it."
+                  : "Search an address or use current location to place the pin. You can drag the pin afterward to fine-tune."}
+              </p>
               <DeliveryPolygonPicker
                 latitude={mapCenter.lat}
                 longitude={mapCenter.lng}
                 value={form.deliveryPolygon}
                 onChange={(deliveryPolygon) => setForm((prev) => ({ ...prev, deliveryPolygon }))}
+                onKitchenPositionChange={({ lat, lng }) => {
+                  void handleKitchenPinMoved(lat, lng)
+                }}
               />
             </div>
 
             <div className="bg-white rounded-lg border border-gray-200 p-5">
-              <h3 className="text-base font-semibold text-gray-900 mb-4">Kitchen Status</h3>
-              <div className="flex items-center gap-6">
-                <div className="w-48">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <h3 className="text-base font-semibold text-gray-900 mb-4">Business & status</h3>
+              <div className="flex flex-wrap items-end gap-6">
+                <div className="w-56">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Ownership model</label>
                   <Select
+                    modal={false}
+                    value={form.ownershipModel}
+                    onValueChange={(value: BranchOwnershipModel) =>
+                      setForm({ ...form, ownershipModel: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="COCO">COCO — Company Owned, Company Operated</SelectItem>
+                      <SelectItem value="FOFO">FOFO — Franchise Owned, Franchise Operated</SelectItem>
+                      <SelectItem value="FOCO">FOCO — Franchise Owned, Company Operated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-48">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Kitchen status</label>
+                  <Select
+                    modal={false}
                     value={form.status}
                     onValueChange={(value: BranchStatus) => setForm({ ...form, status: value })}
                   >
@@ -737,6 +814,33 @@ export default function BranchesPage() {
                   </label>
                 </div>
               </div>
+
+              {(form.ownershipModel === "FOFO" || form.ownershipModel === "FOCO") && (
+                <div className="mt-6 rounded-lg border border-orange-100 bg-orange-50/50 p-4 grid gap-3 sm:grid-cols-3">
+                  <p className="sm:col-span-3 text-sm font-semibold text-gray-900">
+                    Franchise owner (welcome email sent on create)
+                  </p>
+                  <input
+                    className="rounded-lg border px-3 py-2 text-sm bg-white"
+                    placeholder="Owner full name"
+                    value={form.franchiseOwnerName}
+                    onChange={(e) => setForm({ ...form, franchiseOwnerName: e.target.value })}
+                  />
+                  <input
+                    className="rounded-lg border px-3 py-2 text-sm bg-white"
+                    placeholder="Owner phone (+91…)"
+                    value={form.franchiseOwnerPhone}
+                    onChange={(e) => setForm({ ...form, franchiseOwnerPhone: e.target.value })}
+                  />
+                  <input
+                    type="email"
+                    className="rounded-lg border px-3 py-2 text-sm bg-white"
+                    placeholder="Owner email"
+                    value={form.franchiseOwnerEmail}
+                    onChange={(e) => setForm({ ...form, franchiseOwnerEmail: e.target.value })}
+                  />
+                </div>
+              )}
             </div>
           </div>
 

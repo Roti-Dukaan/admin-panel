@@ -24,9 +24,17 @@ export interface CurrentAdminResponse {
 }
 
 export const adminAuthApi = {
-  async sendOtp(email: string): Promise<{ otp?: string; message: string }> {
+  async sendOtp(email: string): Promise<{
+    otp?: string;
+    message: string;
+    accountRecognized?: boolean;
+  }> {
     const { data } = await apiClient.post('/admin-auth/send-otp', { email: normalizeEmail(email) });
-    return (data?.data ?? data) as { otp?: string; message: string };
+    return (data?.data ?? data) as {
+      otp?: string;
+      message: string;
+      accountRecognized?: boolean;
+    };
   },
 
   async login(email: string, otp: string): Promise<AdminLoginResponse> {

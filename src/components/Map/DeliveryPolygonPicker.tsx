@@ -18,6 +18,8 @@ interface DeliveryPolygonPickerProps {
   longitude: number;
   value: LatLngPoint[];
   onChange: (polygon: LatLngPoint[]) => void;
+  /** When set, the kitchen pin can be dragged to update branch coordinates */
+  onKitchenPositionChange?: (position: LatLngPoint) => void;
   disabled?: boolean;
   mapHeight?: string;
   className?: string;
@@ -61,6 +63,7 @@ export function DeliveryPolygonPicker({
   longitude,
   value,
   onChange,
+  onKitchenPositionChange,
   disabled = false,
   mapHeight = '320px',
   className = '',
@@ -75,6 +78,7 @@ export function DeliveryPolygonPicker({
   const draftPointsRef = useRef<LatLngPoint[]>([]);
   const clickListenerRef = useRef<google.maps.MapsEventListener | null>(null);
   const onChangeRef = useRef(onChange);
+  const onKitchenPositionChangeRef = useRef(onKitchenPositionChange);
 
   const [isDrawing, setIsDrawing] = useState(false);
   const [draftPointCount, setDraftPointCount] = useState(0);
@@ -82,6 +86,8 @@ export function DeliveryPolygonPicker({
   const [vertexDistances, setVertexDistances] = useState<DraftPointInfo[]>([]);
   const [isAddingAtLocation, setIsAddingAtLocation] = useState(false);
   const [pointCount, setPointCount] = useState(value.length);
+  const isDrawingRef = useRef(isDrawing);
+  isDrawingRef.current = isDrawing;
 
   const center = useMemo(
     () => toMapCoords(latitude, longitude, DEFAULT_MAP_CENTER),
@@ -92,6 +98,9 @@ export function DeliveryPolygonPicker({
   kitchenRef.current = center;
 
   onChangeRef.current = onChange;
+  onKitchenPositionChangeRef.current = onKitchenPositionChange;
+
+  const kitchenPinDraggable = Boolean(onKitchenPositionChange) && !disabled;
 
   const buildVertexDistances = useCallback((points: LatLngPoint[]): DraftPointInfo[] => {
     const kitchen = kitchenRef.current;
@@ -301,11 +310,28 @@ export function DeliveryPolygonPicker({
       clickableIcons: false,
     });
 
-    kitchenMarkerRef.current = new google.maps.Marker({
+    const kitchenMarker = new google.maps.Marker({
       map,
       position: center,
       title: 'Kitchen location',
+      draggable: kitchenPinDraggable,
+      cursor: kitchenPinDraggable ? 'grab' : undefined,
     });
+
+    google.maps.event.addListener(kitchenMarker, 'dragend', () => {
+      if (isDrawingRef.current) return;
+      const pos = kitchenMarker.getPosition();
+      if (!pos) return;
+      const point = { lat: pos.lat(), lng: pos.lng() };
+      kitchenRef.current = point;
+      onKitchenPositionChangeRef.current?.(point);
+      const polygon = polygonRef.current;
+      if (polygon) {
+        setVertexDistances(buildVertexDistances(pathToPoints(polygon.getPath())));
+      }
+    });
+
+    kitchenMarkerRef.current = kitchenMarker;
 
     mapInstanceRef.current = map;
 
@@ -333,6 +359,14 @@ export function DeliveryPolygonPicker({
       removePolygon();
     }
   }, [center, isDrawing, removePolygon, renderPolygonFromValue, value]);
+
+  useEffect(() => {
+    const marker = kitchenMarkerRef.current;
+    if (!marker) return;
+    const canDragKitchen = kitchenPinDraggable && !isDrawing;
+    marker.setDraggable(canDragKitchen);
+    marker.setCursor(canDragKitchen ? 'grab' : undefined);
+  }, [kitchenPinDraggable, isDrawing]);
 
   useEffect(() => {
     const polygon = polygonRef.current;
@@ -395,6 +429,12 @@ export function DeliveryPolygonPicker({
             ))}
           </div>
         </div>
+      )}
+
+      {kitchenPinDraggable && !isDrawing && (
+        <p className="text-xs text-gray-500">
+          Drag the red kitchen pin on the map to fine-tune the branch location. Corner distances update from the new pin.
+        </p>
       )}
 
       {!disabled && (
