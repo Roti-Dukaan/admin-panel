@@ -21,6 +21,7 @@ export interface CurrentAdminResponse {
   roles: string[];
   permissions: string[];
   branchId?: string | null;
+  branch?: { id: string; name: string; code: string; ownershipModel?: string } | null;
 }
 
 export const adminAuthApi = {

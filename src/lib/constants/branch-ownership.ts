@@ -20,3 +20,8 @@ export const BRANCH_OWNERSHIP: Record<
     description: "Franchisee-owned location operated by company team.",
   },
 };
+
+/** FOFO / FOCO only — franchise payout analytics & settlements */
+export function branchHasFranchisePayouts(model?: string | null): boolean {
+  return model === "FOFO" || model === "FOCO";
+}

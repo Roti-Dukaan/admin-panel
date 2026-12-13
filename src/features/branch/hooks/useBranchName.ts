@@ -33,12 +33,12 @@ export function useBranchName() {
   const { isBranchManager, branchId } = useWorkspace();
   const storedName = useAdminAuthStore((s) => s.user?.branch?.name ?? null);
 
-  const fallback = useQuery({
+  useQuery({
     queryKey: [...BRANCH_NAME_KEY, branchId],
     queryFn: resolveBranchName,
-    enabled: isBranchManager && !!branchId && !storedName,
+    enabled: isBranchManager && !!branchId,
     staleTime: 10 * 60 * 1000,
   });
 
-  return storedName ?? fallback.data ?? null;
+  return storedName ?? null;
 }

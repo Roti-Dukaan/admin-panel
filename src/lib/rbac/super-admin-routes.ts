@@ -6,6 +6,7 @@ export const SUPER_ADMIN_ROUTE_PREFIXES = [
   '/kitchen-production',
   '/deliveries',
   '/menu',
+  '/recipes',
   '/customers',
   '/subscription-plans',
   '/subscriptions',
