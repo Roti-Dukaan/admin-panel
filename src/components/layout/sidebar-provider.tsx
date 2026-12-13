@@ -11,11 +11,12 @@ export const SIDEBAR_ROUTES = [
   "/subscription-operations", "/delivery-slots", "/reports", "/settings", "/admin",
   "/audit-logs", "/branches", "/states", "/cities", "/areas", "/branch/dashboard", "/branch/orders",
   "/branch/kitchen", "/branch/subscription-dispatch", "/branch/production", "/branch/menu",
-  "/branch/inventory", "/branch/stock", "/branch/finance", "/branch/vendors", "/branch/payouts", "/branch/delivery", "/branch/dispatch", "/branch/delivery-partners", "/branch/delivery-boys", "/branch/settings",
+  "/branch/inventory", "/branch/stock", "/branch/finance", "/branch/vendors", "/branch/payouts", "/branch/recipes", "/branch/delivery", "/branch/dispatch", "/branch/delivery-partners", "/branch/delivery-boys", "/branch/settings",
   "/inventory",
   "/branch/customers", "/branch/team", "/branch/reports", "/branch/profile",
   "/branch-inventory", "/support", "/branch/support", "/dispatch", "/cms", "/cms/banners", "/mobile-app", "/contact-messages",
-  "/coupons", "/referrals", "/finance",
+  "/coupons", "/referrals", "/finance", "/recipes",
+  "/branch/recipes",
 ]
 
 export function isSidebarRoute(pathname: string): boolean {

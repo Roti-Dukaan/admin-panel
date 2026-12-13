@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Loader2, Store } from "lucide-react";
+import { CalendarClock, Loader2, Store, Zap } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -80,15 +80,18 @@ export function BranchSettingsFulfillment() {
     );
   }
 
+  const globalInstant = data.globalAllowInstantDelivery !== false;
+  const allowInstantOrders = data.allowInstantOrders !== false;
   const pickupDisabled = updateMutation.isPending || !data.globalAllowStorePickup;
   const scheduledDisabled = updateMutation.isPending || !data.globalAllowScheduledDelivery;
+  const instantDisabled = updateMutation.isPending || !globalInstant;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Order types</CardTitle>
         <CardDescription>
-          Turn pickup and scheduled delivery on or off for <strong>{data.branchName}</strong>.
+          Turn pickup, instant, and scheduled delivery on or off for <strong>{data.branchName}</strong>.
           Business-wide options must be enabled by your admin first.
         </CardDescription>
       </CardHeader>
@@ -106,6 +109,20 @@ export function BranchSettingsFulfillment() {
           checked={data.allowStorePickup}
           disabled={pickupDisabled}
           onCheckedChange={(v) => updateMutation.mutate({ allowStorePickup: v })}
+        />
+        <SettingRow
+          icon={<Zap className="h-5 w-5" />}
+          title="Instant delivery"
+          description={
+            globalInstant
+              ? allowInstantOrders
+                ? "Customers can order ASAP delivery from your branch."
+                : "Only scheduled or pickup — instant delivery is hidden."
+              : "Instant delivery is off business-wide. Ask admin to enable it under Settings → Delivery."
+          }
+          checked={allowInstantOrders}
+          disabled={instantDisabled}
+          onCheckedChange={(v) => updateMutation.mutate({ allowInstantOrders: v })}
         />
         <SettingRow
           icon={<CalendarClock className="h-5 w-5" />}

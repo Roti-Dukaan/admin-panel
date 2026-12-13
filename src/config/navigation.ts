@@ -1,4 +1,4 @@
-import { LayoutDashboard, ShoppingBag, UtensilsCrossed, Truck, ClipboardList, Users, CreditCard, Clock, BarChart3, Wallet, Settings, FileText, ToggleLeft, LifeBuoy, UserPlus, Package, FolderOpen, Bike, Shield, Receipt, Boxes, Handshake } from "lucide-react"
+import { LayoutDashboard, ShoppingBag, UtensilsCrossed, Truck, ClipboardList, Users, CreditCard, Clock, BarChart3, Wallet, Settings, FileText, ToggleLeft, LifeBuoy, UserPlus, Package, FolderOpen, Bike, Shield, Receipt, Boxes, Handshake, BookOpen } from "lucide-react"
 
 export type NavItem = {
   label: string
@@ -31,6 +31,7 @@ export const BRANCH_MANAGER_NAVIGATION: NavItem[] = [
   { label: "Orders", href: "/branch/orders", icon: ShoppingBag, workspace: 'BRANCH_MANAGER' },
   { label: "Kitchen", href: "/branch/kitchen", icon: UtensilsCrossed, workspace: 'BRANCH_MANAGER' },
   { label: "Menu", href: "/branch/menu", icon: ToggleLeft, workspace: 'BRANCH_MANAGER' },
+  { label: "Recipes", href: "/branch/recipes", icon: BookOpen, workspace: 'BRANCH_MANAGER' },
   { label: "Menu availability", href: "/branch/inventory", icon: Package, workspace: 'BRANCH_MANAGER' },
   { label: "Stock", href: "/branch/stock", icon: Boxes, workspace: 'BRANCH_MANAGER' },
   { label: "Finance", href: "/branch/finance", icon: Receipt, workspace: 'BRANCH_MANAGER' },

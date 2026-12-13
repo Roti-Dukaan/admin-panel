@@ -35,6 +35,7 @@ import {
   Boxes,
   Wallet,
   Handshake,
+  BookOpen,
 } from "lucide-react"
 import { useSidebar } from "./hooks/useSidebar"
 import { SidebarGroup } from "./SidebarGroup"
@@ -44,6 +45,7 @@ import { SidebarCollapseButton } from "./SidebarCollapseButton"
 import type { NavGroup } from "./types"
 import { useOrdersStore } from "@/features/orders/hooks/useOrders"
 import { BRANCH_MANAGER_NAVIGATION, getNavigationForWorkspace } from "@/config/navigation"
+import { branchHasFranchisePayouts } from "@/lib/constants/branch-ownership"
 import { useWorkspace } from "@/contexts/WorkspaceContext"
 import { useBranchName } from "@/features/branch/hooks/useBranchName"
 import { useAdminAuthStore } from "@/features/admin-auth/store/admin-auth-store"
@@ -76,6 +78,7 @@ const MAIN_ADMIN_NAV_GROUPS: NavGroup[] = [
     roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'BRANCH_MANAGER'],
     items: [
       { label: "Menu Items", href: "/menu", icon: UtensilsCrossed, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
+      { label: "Recipes", href: "/recipes", icon: BookOpen, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
       { label: "Availability Overview", href: "/admin/branch-menu-availability", icon: ToggleLeft, roles: ['SUPER_ADMIN', 'OWNER', 'ADMIN'] },
     ],
   },
@@ -167,6 +170,7 @@ export function Sidebar({ collapsed = false, onToggle, mobileOpen = false, onMob
   const statistics = useOrdersStore((s) => s.statistics)
   const kitchenLiveOrders = (statistics?.preparing ?? 0) + (statistics?.packed ?? 0)
   const authRole = useAdminAuthStore((s) => s.role)
+  const branchOwnership = useAdminAuthStore((s) => s.user?.branch?.ownershipModel)
   const authRoles = useAdminAuthStore((s) => s.user?.roles ?? [])
   const userRoles = authRoles.length > 0 ? authRoles : authRole ? [authRole] : []
 
@@ -199,7 +203,13 @@ export function Sidebar({ collapsed = false, onToggle, mobileOpen = false, onMob
     ? [{
       id: "branch",
       title: "Branch",
-      items: BRANCH_MANAGER_NAVIGATION.map((item) => ({
+      items: BRANCH_MANAGER_NAVIGATION.filter((item) => {
+        if (item.href === "/branch/payouts") {
+          if (branchOwnership === "COCO") return false;
+          if (branchOwnership && !branchHasFranchisePayouts(branchOwnership)) return false;
+        }
+        return true;
+      }).map((item) => ({
         label: item.label,
         href: item.href,
         icon: item.icon,

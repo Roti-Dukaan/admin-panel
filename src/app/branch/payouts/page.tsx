@@ -1,13 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import {
   financeExpenseApi,
   type BranchPayoutAnalytics,
   type BranchPayout,
 } from "@/lib/api/finance-expense.api";
-import { BRANCH_OWNERSHIP, type BranchOwnershipModel } from "@/lib/constants/branch-ownership";
+import {
+  BRANCH_OWNERSHIP,
+  branchHasFranchisePayouts,
+  type BranchOwnershipModel,
+} from "@/lib/constants/branch-ownership";
 import { formatRupee } from "@/features/menu/utils/menu-pricing";
 import {
   FinanceCenteredLoader,
@@ -19,38 +24,87 @@ import {
   FinanceTableTh,
 } from "@/features/finance/components/finance-ui";
 import { Badge } from "@/components/ui/badge";
+import { useAdminAuthStore } from "@/features/admin-auth/store/admin-auth-store";
+import { adminAuthApi } from "@/features/admin-auth/api/admin-auth.api";
 
 export default function BranchPayoutsPage() {
+  const router = useRouter();
+  const ownershipFromStore = useAdminAuthStore((s) => s.user?.branch?.ownershipModel);
+  const [ownershipReady, setOwnershipReady] = useState(!!ownershipFromStore);
   const [data, setData] = useState<BranchPayoutAnalytics | null>(null);
   const [list, setList] = useState<BranchPayout[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (ownershipFromStore) {
+      setOwnershipReady(true);
+      return;
+    }
+    let cancelled = false;
+    adminAuthApi
+      .me()
+      .then((me) => {
+        if (cancelled) return;
+        const model = me.branch?.ownershipModel;
+        const store = useAdminAuthStore.getState();
+        if (store.user && me.branch) {
+          store.setUser({ ...store.user, branch: me.branch, branchId: me.branchId ?? store.user.branchId });
+        }
+        if (!branchHasFranchisePayouts(model)) {
+          router.replace("/branch/dashboard");
+          return;
+        }
+        setOwnershipReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) router.replace("/branch/dashboard");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ownershipFromStore, router]);
+
+  useEffect(() => {
+    if (!ownershipReady) return;
+    if (!branchHasFranchisePayouts(ownershipFromStore)) {
+      router.replace("/branch/dashboard");
+    }
+  }, [ownershipReady, ownershipFromStore, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const analyticsRes = await financeExpenseApi.branch.payoutAnalytics();
-      setData(analyticsRes.data.data);
-      if (analyticsRes.data.data.franchisePayoutsEnabled) {
-        const listRes = await financeExpenseApi.branch.listPayouts({ limit: 20 });
-        setList(listRes.data.data.items);
+      const payload = analyticsRes.data.data;
+      if (!payload.franchisePayoutsEnabled) {
+        router.replace("/branch/dashboard");
+        return;
       }
+      setData(payload);
+      const listRes = await financeExpenseApi.branch.listPayouts({ limit: 20 });
+      setList(listRes.data.data.items);
     } catch {
       setError("Unable to load payout analytics.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
+    if (!ownershipReady || !branchHasFranchisePayouts(ownershipFromStore)) return;
     load();
-  }, [load]);
+  }, [load, ownershipReady, ownershipFromStore]);
 
   const model = data?.branch.ownershipModel as BranchOwnershipModel | undefined;
   const ownershipLabel = model ? BRANCH_OWNERSHIP[model]?.fullName : "";
   const period = data?.currentPeriod;
   const hasBreakdown = period && "partnerPayout" in period;
+
+  if (!ownershipReady || !branchHasFranchisePayouts(ownershipFromStore)) {
+    return <FinanceCenteredLoader />;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50/50">
@@ -64,15 +118,6 @@ export default function BranchPayoutsPage() {
           <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
           </p>
-        )}
-
-        {data && !data.franchisePayoutsEnabled && !loading && (
-          <FinanceSectionCard title="Company-operated branch">
-            <p className="text-sm text-gray-600">
-              Payout tracking applies to <strong>FOFO</strong> and <strong>FOCO</strong> locations
-              only. This branch is <Badge variant="outline">{data.branch.ownershipModel}</Badge>.
-            </p>
-          </FinanceSectionCard>
         )}
 
         {data?.franchisePayoutsEnabled && hasBreakdown && !loading && (

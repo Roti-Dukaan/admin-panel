@@ -31,14 +31,18 @@ export function useUpdateBranchFulfillment() {
       if (previous) {
         const allowStorePickup = payload.allowStorePickup ?? previous.allowStorePickup;
         const allowScheduledOrders = payload.allowScheduledOrders ?? previous.allowScheduledOrders;
+        const allowInstantOrders = payload.allowInstantOrders ?? previous.allowInstantOrders;
         queryClient.setQueryData<BranchFulfillmentSettings>(BRANCH_FULFILLMENT_QUERY_KEY, {
           ...previous,
           allowStorePickup,
           allowScheduledOrders,
+          allowInstantOrders,
           effectiveAllowStorePickup:
             previous.globalAllowStorePickup && allowStorePickup,
           effectiveAllowScheduledDelivery:
             previous.globalAllowScheduledDelivery && allowScheduledOrders,
+          effectiveAllowInstantDelivery:
+            previous.globalAllowInstantDelivery && allowInstantOrders,
         });
       }
       return { previous };
