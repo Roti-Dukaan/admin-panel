@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { isSuperAdminRoute } from '@/lib/rbac/super-admin-routes'
 import { hasAdminSessionCookie } from '@/lib/auth/session-cookie'
 
-const BRANCH_PATHS = ['/branch/dashboard', '/branch/orders', '/branch/kitchen', '/branch/subscription-dispatch', '/branch/production', '/branch/menu', '/branch/recipes', '/branch/inventory', '/branch/stock', '/branch/finance', '/branch/vendors', '/branch/payouts', '/branch/delivery', '/branch/dispatch', '/branch/delivery-partners', '/branch/delivery-boys', '/branch/customers', '/branch/team', '/branch/reports', '/branch/profile', '/branch/support', '/branch/settings']
+const BRANCH_PATHS = ['/branch/dashboard', '/branch/orders', '/branch/counter', '/branch/kitchen', '/branch/subscription-dispatch', '/branch/production', '/branch/menu', '/branch/recipes', '/branch/inventory', '/branch/stock', '/branch/finance', '/branch/vendors', '/branch/payouts', '/branch/delivery', '/branch/dispatch', '/branch/delivery-partners', '/branch/delivery-boys', '/branch/customers', '/branch/team', '/branch/reports', '/branch/profile', '/branch/support', '/branch/settings']
 const DELIVERY_BOY_PATHS = ['/delivery']
 
 const PUBLIC_PATHS = ['/login', '/invitations']

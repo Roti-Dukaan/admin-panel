@@ -97,6 +97,9 @@ export interface Order {
   payment: PaymentInfo | undefined
   status: OrderStatus
   orderType: OrderType
+  /** CUSTOMER_APP vs BRANCH_COUNTER (store staff) */
+  salesChannel?: "CUSTOMER_APP" | "BRANCH_COUNTER"
+  storeCollectMethod?: string | null
   timeline: OrderTimelineEntry[]
   statusChangeReason?: string
   statusChangedByRole?: StatusChangedByRole

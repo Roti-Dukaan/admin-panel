@@ -9,7 +9,7 @@ export const SIDEBAR_ROUTES = [
   "/dashboard", "/orders", "/kitchen", "/kitchen-production", "/deliveries", "/menu",
   "/customers", "/subscription-plans", "/subscriptions",
   "/subscription-operations", "/delivery-slots", "/reports", "/settings", "/admin",
-  "/audit-logs", "/branches", "/states", "/cities", "/areas", "/branch/dashboard", "/branch/orders",
+  "/audit-logs", "/branches", "/states", "/cities", "/areas", "/branch/dashboard", "/branch/orders", "/branch/counter",
   "/branch/kitchen", "/branch/subscription-dispatch", "/branch/production", "/branch/menu",
   "/branch/inventory", "/branch/stock", "/branch/finance", "/branch/vendors", "/branch/payouts", "/branch/recipes", "/branch/delivery", "/branch/dispatch", "/branch/delivery-partners", "/branch/delivery-boys", "/branch/settings",
   "/inventory",
