@@ -14,6 +14,19 @@ export function isCatalogCdnUrl(url: string): boolean {
 
 export function resolveCatalogImageUrl(url?: string | null): string {
   if (!url) return "";
-  if (/^https?:\/\//.test(url)) return url;
-  return `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+  const trimmed = url.trim();
+  if (/^https?:\/\//.test(trimmed)) {
+    if (isCatalogCdnUrl(trimmed)) return trimmed;
+    // Legacy/private bucket URLs — same proxy as mobile (readable in admin without bucket ACLs).
+    if (
+      /(?:prod-roti-dukaan|dev-dukaan|roti-dukaan-assets)\.s3\./i.test(trimmed) ||
+      trimmed.includes("/api/v1/media/image")
+    ) {
+      const base = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+      if (trimmed.includes("/media/image?")) return trimmed;
+      return `${base}/api/v1/media/image?url=${encodeURIComponent(trimmed)}`;
+    }
+    return trimmed;
+  }
+  return `${API_BASE_URL}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
 }

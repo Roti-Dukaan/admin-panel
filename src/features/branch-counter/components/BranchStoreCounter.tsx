@@ -23,6 +23,7 @@ import {
   type BranchStoreCollectMethod,
   type BranchStoreMenuItem,
 } from "@/lib/api/branch-store-orders.api";
+import { apiErrorMessage } from "@/lib/api/error-message";
 
 type CartLine = {
   key: string;
@@ -89,7 +90,7 @@ export function BranchStoreCounter() {
           : "Payment started — complete on customer device",
       );
     },
-    onError: (err: Error) => toast.error(err.message || "Could not place order"),
+    onError: (err: unknown) => toast.error(apiErrorMessage(err, "Could not place order")),
   });
 
   const addItem = (item: BranchStoreMenuItem, variant?: { id: string; name: string; unitPrice: number }) => {

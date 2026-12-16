@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "api.dicebear.com" },
       { protocol: "https", hostname: "d3ulec0zs3hw9b.cloudfront.net" },
       { protocol: "https", hostname: "*.s3.ap-south-1.amazonaws.com" },
+      { protocol: "https", hostname: "*.s3.ap-south-2.amazonaws.com" },
+      { protocol: "https", hostname: "api.rotidukaan.com" },
+      { protocol: "https", hostname: "backend-dev.rotidukaan.com" },
     ],
   },
   typescript: {
