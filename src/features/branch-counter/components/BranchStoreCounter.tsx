@@ -24,6 +24,7 @@ import {
   type BranchStoreMenuItem,
 } from "@/lib/api/branch-store-orders.api";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { CodQrImage } from "@/features/realtime-dispatch/components/CodQrImage";
 
 type CartLine = {
   key: string;
@@ -312,10 +313,11 @@ function PaymentResultDialog({
 
   const qrContent = result.qr?.qrImageContent;
   const qrUrl = result.qr?.qrImageUrl;
+  const qrSize = 320;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{orderNo ? `Order ${orderNo}` : "Awaiting payment"}</DialogTitle>
           <DialogDescription>
@@ -333,15 +335,14 @@ function PaymentResultDialog({
           <p className="text-xs break-all text-muted-foreground">{result.paymentLinkUrl}</p>
         )}
         {(qrUrl || qrContent) && (
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-3 py-2">
             <p className="text-sm font-medium">Scan UPI QR</p>
-            {qrContent && qrContent.startsWith("data:") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qrContent} alt="UPI QR" className="w-56 h-56 object-contain" />
-            ) : qrUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qrUrl} alt="UPI QR" className="w-56 h-56 object-contain" />
-            ) : null}
+            <CodQrImage
+              content={qrContent}
+              fallbackSrc={qrUrl}
+              size={qrSize}
+              brandedFallback={false}
+            />
           </div>
         )}
         {result.storeCollectMethod === "COUNTER_CASH" && orderNo && (
