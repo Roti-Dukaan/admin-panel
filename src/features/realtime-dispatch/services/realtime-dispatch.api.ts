@@ -4,7 +4,7 @@ function unwrap<T>(promise: Promise<{ data: { success: boolean; data: T } }>): P
   return promise.then((res) => res.data.data);
 }
 
-export type RealtimeDispatchMethod = "PENDING" | "BORZO" | "IN_HOUSE" | "SELF";
+export type RealtimeDispatchMethod = "PENDING" | "BORZO" | "SHADOWFAX" | "IN_HOUSE" | "SELF";
 
 export type RealtimeDispatchItem = {
   deliveryId: string;
@@ -66,6 +66,9 @@ export const realtimeDispatchApi = {
 
   dispatchBorzo: (deliveryId: string): Promise<RealtimeDispatchItem> =>
     unwrap(apiClient.post(`/branch-manager/realtime-dispatch/${deliveryId}/dispatch/borzo`)),
+
+  dispatchShadowfax: (deliveryId: string): Promise<RealtimeDispatchItem> =>
+    unwrap(apiClient.post(`/branch-manager/realtime-dispatch/${deliveryId}/dispatch/shadowfax`)),
 
   dispatchInHouse: (
     deliveryId: string,

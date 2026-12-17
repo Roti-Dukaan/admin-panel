@@ -43,6 +43,15 @@ function itemsSummary(items: RealtimeDispatchItem["items"]) {
   return items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
 }
 
+function dispatchMethodLabel(method: RealtimeDispatchItem["dispatchMethod"]) {
+  if (!method || method === "PENDING") return method;
+  if (method === "SHADOWFAX") return "Shadowfax";
+  if (method === "BORZO") return "Borzo";
+  if (method === "IN_HOUSE") return "In-house";
+  if (method === "SELF") return "Self";
+  return method;
+}
+
 function DispatchRow({
   item,
   assignees,
@@ -94,7 +103,7 @@ function DispatchRow({
           )}
           {item.dispatchMethod && item.dispatchMethod !== "PENDING" && (
             <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
-              {item.dispatchMethod}
+              {dispatchMethodLabel(item.dispatchMethod)}
             </Badge>
           )}
         </div>
@@ -171,6 +180,25 @@ function DispatchRow({
 
         {item.canDispatch && (
           <div className="flex shrink-0 flex-wrap items-center gap-1">
+            <Button
+              size="sm"
+              className="h-7 px-2 text-xs bg-blue-600 text-white hover:bg-blue-700"
+              disabled={busy}
+              onClick={() =>
+                run(
+                  () => realtimeDispatchApi.dispatchShadowfax(item.deliveryId),
+                  "Sent to Shadowfax",
+                )
+              }
+            >
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Truck className="mr-1 h-3.5 w-3.5" />
+              )}
+              Shadowfax
+            </Button>
+
             {!IN_HOUSE_DISPATCH_ONLY ? (
               <Button
                 size="sm"

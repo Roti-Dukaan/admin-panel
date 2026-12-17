@@ -251,6 +251,7 @@ export function KitchenCard({
                 "PROVIDER_ASSIGNMENT_FAILED",
               ].includes(detail.delivery.status) ||
               (detail.delivery.provider !== "BORZO" &&
+                detail.delivery.provider !== "SHADOWFAX" &&
                 [
                   "PROVIDER_ASSIGNED",
                   "RIDER_ARRIVING",

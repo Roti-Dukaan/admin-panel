@@ -12,6 +12,8 @@ import {
   type ExpenseStatus,
 } from "@/lib/api/finance-expense.api";
 import { formatRupee } from "@/features/menu/utils/menu-pricing";
+import { toast } from "sonner";
+import { apiErrorMessage } from "@/lib/api/error-message";
 import { BRANCH_OWNERSHIP, type BranchOwnershipModel } from "@/lib/constants/branch-ownership";
 import {
   FinanceFieldLabel,
@@ -127,9 +129,12 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
       };
       if (mode === "hq") await financeExpenseApi.hq.create(body);
       else await financeExpenseApi.branch.create(body);
+      toast.success("Expense saved");
       setFormOpen(false);
       setForm(emptyForm());
       await load();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not save expense"));
     } finally {
       setSaving(false);
     }
