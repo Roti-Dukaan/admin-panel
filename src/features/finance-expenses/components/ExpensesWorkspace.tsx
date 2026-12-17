@@ -72,7 +72,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
     try {
       const [catRes, listRes] = await Promise.all([
         mode === "hq"
-          ? financeExpenseApi.hq.categories()
+          ? financeExpenseApi.hq.categories("COMPANY")
           : financeExpenseApi.branch.categories(),
         mode === "hq"
           ? financeExpenseApi.hq.list({ limit: 50 })
@@ -115,6 +115,16 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
 
   const handleCreate = async () => {
     if (!form.title || !form.categoryId || !form.amount) return;
+    const category = categories.find((c) => c.id === form.categoryId);
+    const expectedScope = mode === "hq" ? "COMPANY" : "BRANCH";
+    if (category && category.scope !== expectedScope) {
+      toast.error(
+        mode === "hq"
+          ? "Choose a company category (not a branch-only category)"
+          : "Choose a branch category",
+      );
+      return;
+    }
     setSaving(true);
     try {
       const body = {
