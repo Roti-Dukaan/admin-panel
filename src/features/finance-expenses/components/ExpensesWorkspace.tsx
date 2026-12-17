@@ -375,6 +375,15 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                   </td>
                   {mode === "hq" && (
                     <td className="px-4 py-3 space-x-1">
+                      {(e.status === "DRAFT" || e.status === "REJECTED") && (
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-orange-700"
+                          onClick={() => setStatus(e.id, "SUBMITTED")}
+                        >
+                          Submit
+                        </button>
+                      )}
                       {e.status === "SUBMITTED" && (
                         <>
                           <button
