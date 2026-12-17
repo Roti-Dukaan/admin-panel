@@ -135,7 +135,7 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
         expenseDate: form.expenseDate,
         vendorId: form.vendorId || undefined,
         description: form.description || undefined,
-        status: mode === "hq" ? "DRAFT" : undefined,
+        status: mode === "hq" ? "SUBMITTED" : undefined,
       };
       if (mode === "hq") await financeExpenseApi.hq.create(body);
       else await financeExpenseApi.branch.create(body);
@@ -151,8 +151,21 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
   };
 
   const setStatus = async (id: string, status: ExpenseStatus) => {
-    await financeExpenseApi.hq.updateStatus(id, { status });
-    await load();
+    try {
+      await financeExpenseApi.hq.updateStatus(id, { status });
+      toast.success(
+        status === "SUBMITTED"
+          ? "Submitted for approval"
+          : status === "APPROVED"
+            ? "Expense approved"
+            : status === "PAID"
+              ? "Marked paid"
+              : "Status updated",
+      );
+      await load();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not update expense status"));
+    }
   };
 
   const uploadReceipt = async (id: string, file: File) => {
@@ -376,13 +389,22 @@ export function ExpensesWorkspace({ mode }: { mode: Mode }) {
                   {mode === "hq" && (
                     <td className="px-4 py-3 space-x-1">
                       {(e.status === "DRAFT" || e.status === "REJECTED") && (
-                        <button
-                          type="button"
-                          className="text-xs font-semibold text-orange-700"
-                          onClick={() => setStatus(e.id, "SUBMITTED")}
-                        >
-                          Submit
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-orange-700"
+                            onClick={() => setStatus(e.id, "SUBMITTED")}
+                          >
+                            Submit
+                          </button>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-emerald-700"
+                            onClick={() => setStatus(e.id, "APPROVED")}
+                          >
+                            Approve
+                          </button>
+                        </>
                       )}
                       {e.status === "SUBMITTED" && (
                         <>
