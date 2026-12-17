@@ -61,7 +61,7 @@ export function KitchenDispatchActions({
   const [selectedBoy, setSelectedBoy] = useState("");
 
   const canDispatch = DISPATCHABLE_DELIVERY_STATUSES.has(deliveryStatus);
-  const isExternalCourier = provider === "BORZO";
+  const isExternalCourier = provider === "BORZO" || provider === "SHADOWFAX";
   const canReassign =
     REASSIGNABLE_DELIVERY_STATUSES.has(deliveryStatus) &&
     !isExternalCourier;
@@ -120,6 +120,25 @@ export function KitchenDispatchActions({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {canDispatch ? (
+          <Button
+            type="button"
+            size="sm"
+            className="h-8 flex-1 min-w-[5.5rem] bg-blue-600 px-2 text-xs text-white hover:bg-blue-700"
+            disabled={busy}
+            onClick={() =>
+              run(() => realtimeDispatchApi.dispatchShadowfax(deliveryId), "Sent to Shadowfax")
+            }
+          >
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Truck className="mr-1 h-3.5 w-3.5" />
+            )}
+            Shadowfax
+          </Button>
+        ) : null}
+
         {canDispatch && !IN_HOUSE_DISPATCH_ONLY ? (
           <Button
             type="button"

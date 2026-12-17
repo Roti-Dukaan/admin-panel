@@ -24,7 +24,8 @@ if ($AdminOnly) {
 
 Start-DevWindow "backend :3001" "$Root\dukaan-backend" "npm run dev"
 Start-Sleep -Seconds 6
-Start-DevWindow "frontend :3000" "$Root\next-frontend" "npm run dev"
+# Customer www = branding-page (www.rotidukaan.com), not next-frontend.
+Start-DevWindow "branding-page :3000" "$Root\branding-page" "npm run dev"
 Start-Sleep -Seconds 2
 Start-DevWindow "admin :3002" "$Root\admin-panel" "npm run dev:clean"
 Write-Host "Verify: http://localhost:3001/api/v1/health , :3000 , :3002/login"
